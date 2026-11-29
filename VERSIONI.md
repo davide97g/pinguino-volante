@@ -1,6 +1,10 @@
 # Versioni
 
-Tempi in ora locale (27 novembre 2026). L'hash è quello del commit della versione.
+Fino a v05.1 il gioco era "Vola, Befana!" e poi Pizza Volante; da v06 è Pinguino Volante (cartella e repo rinominati
+in `pinguino-volante`, `GAME` = `pinguino-volante`, il vecchio URL `davide97g/pizza-volante` reindirizza).
+
+Tempi in ora locale: fino a v05.1 il 27 novembre 2026, da v06 il 29 novembre 2026 (inizio lavori 12:33). L'hash è
+quello del commit della versione.
 
 | Versione | Commit | Inizio | Fine | Cosa cambia |
 | --- | --- | --- | --- | --- |
@@ -10,3 +14,5 @@ Tempi in ora locale (27 novembre 2026). L'hash è quello del commit della versio
 | v04 | 690ccb4 | 16:21 | 16:23 | Rampa iniziale più alta, banner più in alto, materiali itch (copertina, screenshot, page.md), README |
 | v05 | 334a35b | 16:27 | 16:34 | Nuovo tema: da "Vola, Befana!" a "Pizza Volante" (Gennarino sulla Vespa con l'ala, pizze nei panari, giornata di sole sul golfo con il Vesuvio, tappe napoletane, garage, mance in euro, finale al concerto di Capodanno in Piazza del Plebiscito); repo e cartella rinominati |
 | v05.1 | f13f15d | 16:36 | 16:37 | Fix: nell'HUD spicchi di pizza al posto delle calze, villa con bandiera a Posillipo al posto della croce, copertina e screenshot rifatti |
+| v06 | 63296f2 | 12:33 | 12:49 | Nuovo tema: Pinguino Volante. Pino, pinguino col berretto a righe e gli occhialoni, sullo slittino; ali (dalle pinne alle ali dell'albatro), razzi e secchielli visibili addosso; pesci come moneta; igloo con i pulcini da sfamare col krill; foche-trampolino, due tratti di mare (rimbalzo come un sasso o splash), spruzzo delle balene che spinge su, stelle polari, skua; tappe antartiche; giorno polare che diventa tramonto e notte con l'aurora; finale in cima alla Montagna dell'Aurora con la colonia in festa; obiettivo del giorno; nuova marcetta Web Audio in Re maggiore; repo e cartella rinominati |
+| v07 | a806d14 | 12:49 | 12:54 | Materiali itch (itch.json, page.md IT + EN, copertina e screenshot, anche sotto l'aurora), README, cumulo di neve più morbido sotto gli igloo, `?wing=N` per la copertina. Provato con il pilota automatico fino all'aurora, su desktop, telefono in verticale e in orizzontale col touch |
