@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "vola-befana",
+      "name": "pinguino-volante",
       "devDependencies": {
         "typescript": "^7.0.2",
       },
