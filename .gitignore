@@ -3,3 +3,5 @@ dist
 itch/out
 *.zip
 .DS_Store
+art/raw/
+art/*.log

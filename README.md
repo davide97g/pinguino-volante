@@ -1,29 +1,34 @@
 # Pinguino Volante
 
-Gioco della serie "Videogiochi della mia infanzia". Lancia-e-potenzia: Pino, un pinguino con il berretto a righe e
-gli occhialoni da aviatore, vuole volare. Ogni volo è un tentativo: giù dallo scivolo di ghiaccio con lo slittino,
-plana sopra il pendio innevato e la banchisa inclinandoti (picchiare dà velocità, tirare su troppo fa stallare),
-accendi i razzi. Una sola ambientazione, uno solo scopo: volare lontano, fino al traguardo finale di 6.000 m.
+Gioco della serie "Videogiochi della mia infanzia". Lancia-e-potenzia nello stile dei giochi di lancio Flash:
+Pino, un pinguino col berretto a righe e gli occhialoni, vuole volare. Ogni giorno un lancio: giù dallo scivolo in
+cima al dirupo, poi sopra la banchisa piatta. Le frecce ruotano Pino e lui resta inclinato dove lo lasci: picchiare
+dà velocità, tirare su la trasforma in quota, oltre ~17° d'incidenza stalla. Spazio accende i razzi, che spingono
+dove punta il becco. Toccata la neve rimbalza e scivola (radente va lontano, di becco è un tonfo). L'aria si fa rada salendo: lassù si va
+fortissimo. Il cielo è pieno di gag per fasce di quota (`src/sky.ts`): gabbiani, albatri, nuvole, biplano con lo
+striscione, mongolfiera, jet, pallone sonda, UFO, satellite. Traguardo: 6.000 m.
 
-Ogni volo paga in pesci per distanza, quota massima e velocità massima. I pesci si spendono nell'officina, solo in
-attrezzatura da volo: scivolo (dislivello e angolo), slitta (attrito e aerodinamica), ali, razzi (spinta),
-carburante (secondi di razzo). Ali, slitta e razzi si vedono addosso a Pino. L'officina mostra i record (distanza,
-quota, velocità) e la scala dei traguardi (100 m … 6.000 m), piantati come paletti nella neve. Raggiunto il
-traguardo finale compare il pannello di vittoria, e si può continuare a volare. Progressi in localStorage.
+A fine giornata si incassano pesci per distanza, quota massima, velocità massima e durata del volo, più i premi degli
+obiettivi a livelli (distanza, quota, velocità, durata, ognuno pagato una volta). Il negozio ha cinque categorie a
+schede (Scivolo, Slitta, Alianti, Razzi, Carburante) con tutti gli oggetti visibili: si compra quello che si vuole e
+Pino usa il migliore. Menù con "Come si gioca", tre vignette di storia al primo giorno. Progressi in localStorage.
 
-Canvas 2D, tutto disegnato nel codice (`src/rider.ts` per Pino, `src/scenery.ts` per il paesaggio), fisica in
-`src/sim.ts` (scivolo, planata con stallo, razzi, rimbalzi e scivolata), terreno deterministico in `src/world.ts`,
-numeri in `src/config.ts`, musica (una marcetta originale in Re maggiore) ed effetti con Web Audio (`src/audio.ts`),
-classifica condivisa della serie (`src/scores.ts`, GAME = pinguino-volante: distanza, quota massima, velocità).
+Canvas 2D. Sprite (Pino in tre pose, slitte, alianti, razzi, carburante, scivoli) generati con Codex image gen su
+fondo magenta (`art/prompt.md`, fogli in `art/raw/`, non versionati) e ritagliati da `tools/cut-art.py`
+(`uv run --with pillow --with numpy python tools/cut-art.py`) in `art/out/` + `manifest.json`; `src/art.ts` li carica,
+`src/sprite-rider.ts` compone Pino. Senza sprite il gioco ripiega sui disegni vettoriali di `src/rider.ts`.
+Fisica in `src/sim.ts` (portanza lineare fino allo stallo poi lastra piatta, resistenza indotta, razzi, rimbalzi),
+numeri in `src/config.ts`, paesaggio in `src/scenery.ts`, musica ed effetti Web Audio (`src/audio.ts`), classifica
+condivisa (`src/scores.ts`, GAME = pinguino-volante).
 
 ```sh
 bun run build   # dist/
 bun run dev     # build + http://localhost:5195
 bun run check   # typecheck
-bun run tune    # pilota automatico: quanti voli servono per il traguardo finale
+bun run tune    # pilota automatico: quanti giorni servono per il traguardo finale
 ```
 
-Comandi: frecce su/giù o W/S per inclinarsi, Spazio razzi, M audio, P pausa.
+Comandi: ◀▶ o ▲▼ (anche WASD) ruotano Pino, Spazio razzi, M audio, P pausa. Negozio: 1-6 schede, ←→ e Invio.
 Telefono: tasti ▲▼ e RAZZO sullo schermo.
 
 Materiali itch in `itch/` (`itch/shots.sh` rifà copertina e screenshot).
@@ -31,5 +36,5 @@ Materiali itch in `itch/` (`itch/shots.sh` rifà copertina e screenshot).
 Fino a v05.1 questo repo era "Vola, Befana!" e poi "Pizza Volante" (`davide97g/pizza-volante`, il vecchio URL
 reindirizza qui).
 
-Licenze: nessun asset esterno (grafica, musica ed effetti generati nel codice).
+Licenze: grafica generata per questo gioco (Codex image gen) o disegnata nel codice; musica ed effetti generati nel codice.
 Font da Google Fonts: Fredoka e Lilita One (SIL Open Font License).

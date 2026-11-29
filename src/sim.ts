@@ -1,34 +1,38 @@
-// Fisica del pinguino: scivolo (perlina su una curva), volo (planata con stallo), atterraggio e scivolata.
-// Niente rendering qui: lo usa anche tools/tune.ts per bilanciare il gioco.
+// Fisica del pinguino, sul modello dei classici giochi di lancio: scivolo in cima a un dirupo, poi un corpo con
+// assetto libero (le frecce lo ruotano e lui resta dove lo lasci), portanza perpendicolare alla velocità,
+// resistenza, stallo oltre un angolo d'attacco, razzi lungo il becco. Toccata la banchisa scivola e rimbalza
+// finché si ferma. Niente rendering qui: lo usa anche tools/tune.ts per bilanciare il gioco.
 import {
   BOOST_THRUST,
   fuelOf,
-  SLED_DRAG,
-  SLED_FRICTION,
-  WING_DRAG,
-  WING_LIFT,
-  WING_PITCH,
   G,
-  TIME_SCALE,
+  PITCH_RATE,
   RAMP_DROP,
   RAMP_EXIT,
+  RAMP_LIP,
+  SLED_DRAG,
+  SLED_FRICTION,
+  TIME_SCALE,
+  WING_DRAG,
+  WING_LIFT,
   type Levels,
 } from "./config";
-import { ground, slope } from "./world";
+import { ground } from "./world";
 
 export type Ramp = { pts: { x: number; y: number; s: number }[]; len: number; lipY: number; topX: number; topY: number };
 
+// lo scivolo finisce con il dente in x = 0, sul ciglio del dirupo
 export function buildRamp(lv: number): Ramp {
   const D = RAMP_DROP[lv];
-  const lipY = 2 + D * 0.22;
-  const L = D * 1.7 + 6;
+  const lipY = RAMP_LIP[lv];
+  const L = D * 1.35 + 8;
   const exit = (RAMP_EXIT[lv] * Math.PI) / 180;
   const pts: Ramp["pts"] = [];
   // Hermite cubica: parte ripida, finisce col dente all'insù
-  const m0 = -2.2 * D;
+  const m0 = -2.4 * D;
   const m1 = Math.tan(exit) * L;
   let s = 0;
-  const N = 80;
+  const N = 100;
   for (let i = 0; i <= N; i++) {
     const t = i / N;
     const h00 = 2 * t ** 3 - 3 * t ** 2 + 1;
@@ -36,7 +40,7 @@ export function buildRamp(lv: number): Ramp {
     const h01 = -2 * t ** 3 + 3 * t ** 2;
     const h11 = t ** 3 - t ** 2;
     const x = -L + t * L;
-    const y = Math.max(1, h00 * (lipY + D) + h10 * m0 + h01 * lipY + h11 * m1);
+    const y = Math.max(lipY * 0.5, h00 * (lipY + D) + h10 * m0 + h01 * lipY + h11 * m1);
     if (i) s += Math.hypot(x - pts[i - 1].x, y - pts[i - 1].y);
     pts.push({ x, y, s });
   }
@@ -60,13 +64,13 @@ export type Flyer = {
   y: number;
   vx: number;
   vy: number;
-  th: number; // assetto (rad, + = muso in su)
+  th: number; // assetto (rad, + = becco in su); libero, anche il giro della morte
   s: number; // posizione sulla rampa
   vs: number; // velocità sulla rampa
   fuel: number;
   boosting: boolean;
   t: number; // tempo dal via
-  air: number; // tempo in aria
+  launchT: number; // istante del distacco dallo scivolo (-1 = ancora sopra)
   maxX: number;
   maxAlt: number;
   maxV: number;
@@ -94,7 +98,7 @@ export function newFlyer(lv: Levels, ramp: Ramp): Flyer {
     fuel: fuelOf(lv),
     boosting: false,
     t: 0,
-    air: 0,
+    launchT: -1,
     maxX: 0,
     maxAlt: 0,
     maxV: 0,
@@ -107,20 +111,79 @@ export function newFlyer(lv: Levels, ramp: Ramp): Flyer {
   };
 }
 
+export const flightTime = (f: Flyer) => (f.launchT < 0 ? 0 : (f.t - f.launchT) / TIME_SCALE);
+
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-const STALL = 0.42;
+export const STALL = 0.3; // angolo d'attacco oltre il quale l'ala smette di portare (~17°)
+const AERO = 0.45; // scala di tutta l'aerodinamica: più bassa = voli più veloci
+const BODY_DRAG = 0.0036 * AERO; // il pinguino nudo
+
+export const AIR_SCALE = 1600; // metri: ogni 1.600 m l'aria è ~2,7 volte più rada
+export const airDensity = (y: number) => Math.exp(-Math.max(0, y) / AIR_SCALE);
+
+// coefficiente di portanza: lineare fino allo stallo, poi crolla verso una lastra piatta
+function lift(a: number) {
+  const abs = Math.abs(a);
+  if (abs <= STALL) return a;
+  const flat = 0.15 * Math.sin(2 * a); // lastra piatta (anche all'indietro)
+  const k = Math.min(1, (abs - STALL) / 0.25);
+  return Math.sign(a) * STALL * (1 - k) * 0.9 + flat * k;
+}
+
+function aero(f: Flyer, lv: Levels, dt: number, ground: boolean) {
+  const v = Math.hypot(f.vx, f.vy);
+  if (v < 0.01) return;
+  const phi = Math.atan2(f.vy, f.vx);
+  const a = wrap(f.th - phi);
+  f.aoa = a;
+  const cl = lift(a);
+  f.stall = Math.abs(a) > STALL + 0.04 && v > 2;
+  // l'aria si fa sottile salendo: meno resistenza (e meno portanza), lassù si va fortissimo
+  const q = v * v * airDensity(f.y);
+  const WL = WING_LIFT[lv.ali] * AERO;
+  const L = WL * q * cl;
+  // resistenza: corpo + ala + indotta + muso di traverso
+  const s2 = Math.sin(a) ** 2;
+  const cd = BODY_DRAG * SLED_DRAG[lv.slitta] + (WING_DRAG[lv.ali] + 0.03 * s2) * AERO + WL * 0.12 * cl * cl;
+  const D = cd * q;
+  // portanza a sinistra della velocità
+  let ax = -Math.sin(phi) * L - Math.cos(phi) * D;
+  let ay = Math.cos(phi) * L - Math.sin(phi) * D;
+  // non si cambia direzione più di così in un passo (stabilità numerica)
+  const amax = 120;
+  const am = Math.hypot(ax, ay);
+  if (am > amax) {
+    ax *= amax / am;
+    ay *= amax / am;
+  }
+  // a terra la portanza serve solo a staccarsi
+  if (ground) return { ax, ay };
+  f.vx += ax * dt;
+  f.vy += ay * dt;
+  return { ax, ay };
+}
 
 export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number) {
   f.impactKind = "";
   if (f.phase === "stop") return;
   f.t += dt;
   const thrust = BOOST_THRUST[lv.razzi];
+  const wasBoost = f.boosting;
   f.boosting = inp.boost && f.fuel > 0 && thrust > 0;
+  // all'accensione un calcio secco lungo il becco: ci si spara via
+  if (f.boosting && !wasBoost && f.phase === "air") {
+    f.vx += Math.cos(f.th) * thrust * 0.18;
+    f.vy += Math.sin(f.th) * thrust * 0.18;
+  }
   if (f.boosting) f.fuel = Math.max(0, f.fuel - dt / TIME_SCALE);
 
   if (f.phase === "ramp") {
     const p = rampAt(ramp, f.s);
-    const acc = -G * Math.sin(p.ang) - SLED_FRICTION[lv.slitta] * G * Math.cos(p.ang) - 0.002 * SLED_DRAG[lv.slitta] * f.vs * f.vs + (f.boosting ? thrust : 0);
+    const acc =
+      -G * Math.sin(p.ang) -
+      SLED_FRICTION[lv.slitta] * 0.5 * G * Math.cos(p.ang) -
+      BODY_DRAG * SLED_DRAG[lv.slitta] * f.vs * f.vs +
+      (f.boosting ? thrust : 0);
     f.vs = Math.max(0.5, f.vs + acc * dt);
     f.s += f.vs * dt;
     const q = rampAt(ramp, Math.min(f.s, ramp.len));
@@ -129,6 +192,7 @@ export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number) {
     f.th = q.ang;
     if (f.s >= ramp.len) {
       f.phase = "air";
+      f.launchT = f.t;
       f.vx = Math.cos(q.ang) * f.vs;
       f.vy = Math.sin(q.ang) * f.vs;
     }
@@ -136,57 +200,53 @@ export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number) {
     return;
   }
 
+  const turn = (inp.pitch * PITCH_RATE * dt) / TIME_SCALE;
+
   if (f.phase === "air") {
-    f.air += dt;
-    f.th = Math.max(-1.45, Math.min(1.3, f.th + (inp.pitch * WING_PITCH[lv.ali] * dt) / TIME_SCALE));
-    let v = Math.hypot(f.vx, f.vy);
-    let phi = Math.atan2(f.vy, f.vx);
-    const a = wrap(f.th - phi);
-    f.aoa = a;
-    const abs = Math.abs(a);
-    // oltre lo stallo la portanza crolla
-    const eff = abs < STALL ? a : Math.sign(a) * Math.max(0.05, STALL - (abs - STALL) * 0.9);
-    f.stall = abs > STALL + 0.08 || v < 6;
-    let turn = Math.max(-2.2, Math.min(2.2, WING_LIFT[lv.ali] * v * eff)) * dt;
-    if (Math.abs(turn) > abs) turn = a;
-    phi += turn;
-    // resistenza: base + indotta (più angolo = più freno)
-    v -= (WING_DRAG[lv.ali] * SLED_DRAG[lv.slitta] * v * v + 0.25 * a * a * v) * dt;
-    f.vx = Math.cos(phi) * v;
-    f.vy = Math.sin(phi) * v - G * dt;
+    f.th = wrap(f.th + turn);
+    aero(f, lv, dt, false);
+    f.vy -= G * dt;
     if (f.boosting) {
       f.vx += Math.cos(f.th) * thrust * dt;
       f.vy += Math.sin(f.th) * thrust * dt;
     }
-    // da fermo il pinguino pende in giù
-    if (v < 7) f.th += wrap(phi - f.th) * Math.min(1, (7 - v) * 0.25) * dt * 2;
+    // in stallo il peso tira giù il becco, piano: si recupera picchiando
+    if (f.stall && !inp.pitch && !f.boosting) f.th = wrap(f.th + wrap(Math.atan2(f.vy, f.vx) - f.th) * Math.min(1, 0.9 * dt));
     f.x += f.vx * dt;
     f.y += f.vy * dt;
     const gy = ground(f.x);
     f.maxAlt = Math.max(f.maxAlt, f.y - gy);
-    if (f.y <= gy) touchdown(f, gy);
+    if (f.y <= gy && f.x > 0) touchdown(f, gy);
+    else if (f.y <= gy) {
+      // sotto il dirupo (non succede quasi mai): appoggia e scivola
+      f.y = gy;
+      f.vy = Math.max(0, f.vy);
+    }
   } else if (f.phase === "ground") {
-    const sl = Math.atan(slope(f.x));
-    let vt = f.vx * Math.cos(sl) + f.vy * Math.sin(sl);
-    // la neve fresca frena; una slitta migliore un po' meno
-    const mu = 0.3 + SLED_FRICTION[lv.slitta] * 2.5;
-    const plow = 0.2;
-    vt += (-G * Math.sin(sl) - Math.sign(vt) * mu * G * Math.cos(sl) - plow * vt) * dt;
-    if (f.boosting) vt += thrust * 0.6 * dt;
-    f.vx = vt * Math.cos(sl);
-    f.vy = vt * Math.sin(sl);
+    // a terra si può alzare il becco (fino a ~30°) per staccarsi se si va forte
+    f.th = Math.max(-0.05, Math.min(0.5, f.th + turn));
+    if (!inp.pitch) f.th += (0 - f.th) * Math.min(1, dt * 1.5);
+    let vt = f.vx;
+    const res = aero(f, lv, dt, true);
+    const liftUp = res ? res.ay : 0;
+    const drag = res ? res.ax : 0;
+    // attrito: la slitta sotto la pancia
+    const load = Math.max(0, G - liftUp);
+    vt += (drag - Math.sign(vt) * SLED_FRICTION[lv.slitta] * load) * dt;
+    if (f.boosting) vt += Math.cos(f.th) * thrust * dt;
+    if (vt < 0) vt = 0;
+    f.vx = vt;
+    f.vy = 0;
     f.x += f.vx * dt;
     f.y = ground(f.x);
-    f.th += (sl - f.th) * Math.min(1, dt * 10);
-    // pigiando su si torna in aria se si va abbastanza veloci
-    if (inp.pitch > 0 && vt > 14) {
+    if (liftUp + (f.boosting ? Math.sin(f.th) * thrust : 0) > G * 1.02 && vt > 8) {
       f.phase = "air";
-      f.vy += 3;
-      f.th = sl + 0.25;
+      f.vy = 0.5;
+      f.y += 0.05;
     } else {
-      if (Math.abs(vt) < 0.7) f.stopT += dt / TIME_SCALE;
+      if (vt < 0.6) f.stopT += dt / TIME_SCALE;
       else f.stopT = 0;
-      if (f.stopT > 0.35 || f.t > 400) f.phase = "stop";
+      if (f.stopT > 0.4 || f.t > 600) f.phase = "stop";
     }
   }
   f.maxX = Math.max(f.maxX, f.x);
@@ -194,36 +254,35 @@ export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number) {
 }
 
 function touchdown(f: Flyer, gy: number) {
-  const sl = Math.atan(slope(f.x));
-  const nx = -Math.sin(sl);
-  const ny = Math.cos(sl);
-  const tx = Math.cos(sl);
-  const ty = Math.sin(sl);
-  let vn = f.vx * nx + f.vy * ny;
-  let vt = f.vx * tx + f.vy * ty;
+  let vn = f.vy; // banchisa piatta: la normale è y
+  let vt = f.vx;
   f.y = gy;
-  const nose = wrap(f.th - sl);
   f.lastImpact = -vn;
-  if (vn < -22 || nose < -0.9) {
-    // panciata nella neve
-    vt *= 0.45;
-    vn = -vn * 0.25;
+  const nose = wrap(f.th); // assetto rispetto alla neve
+  const steep = Math.atan2(-vn, Math.max(0.1, Math.abs(vt))); // quanto scende ripido
+  f.bounces++;
+  if (Math.abs(nose) > 1.2 || (nose < -0.55 && -vn > 10) || (steep > 0.9 && -vn > 18)) {
+    // di becco o di schiena nella neve: tonfo, si perde quasi tutto
+    vt *= 0.25;
+    vn = -vn * 0.15;
     f.impactKind = "crash";
-    f.th = sl + 0.6;
-  } else if (vn < -7) {
-    vt *= 0.86;
-    vn = -vn * 0.38;
+    f.th = 0.2;
+  } else if (-vn > 6) {
+    // rimbalzo: più si arriva radenti, meno si perde
+    const keep = 0.92 - Math.min(0.5, steep * 0.55) - Math.abs(nose - 0.05) * 0.2;
+    vt *= Math.max(0.35, keep);
+    vn = -vn * 0.32;
     f.impactKind = "bounce";
   } else {
     vn = 0;
+    vt *= 0.97;
     f.impactKind = "slide";
   }
-  f.bounces++;
-  f.vx = vt * tx + vn * nx;
-  f.vy = vt * ty + vn * ny;
-  if (vn <= 0.5) {
+  f.vx = Math.max(0, vt);
+  f.vy = vn;
+  if (vn <= 1.2) {
     f.phase = "ground";
-    f.vx = vt * tx;
-    f.vy = vt * ty;
+    f.vy = 0;
+    f.th = Math.max(-0.05, Math.min(0.4, f.th));
   } else f.y = gy + 0.05;
 }

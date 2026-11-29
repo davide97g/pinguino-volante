@@ -139,21 +139,69 @@
       .route-tick.done { background: var(--green); }
       .route-goal { position: absolute; right: -10px; top: -22px; font-size: 22px; }
       .route-txt { display: flex; justify-content: space-between; font-size: 12px; color: #3d5670; gap: 8px; }
-      .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; width: min(900px, 100%); }
-      .card { display: grid; grid-template-rows: auto auto 1fr auto; gap: 4px; text-align: left; padding: 10px; position: relative; }
-      .card .ic { width: 46px; height: 46px; position: absolute; right: 8px; top: 8px; }
-      .card h3 { margin: 0; padding-right: 50px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #4a6a8a; }
-      .card .now { font-size: 16px; line-height: 1.15; padding-right: 48px; min-height: 2.3em; }
-      .card .pips { display: flex; gap: 3px; margin: 2px 0; }
-      .card .pips i { flex: 1; height: 6px; border-radius: 3px; background: var(--ice); border: 1px solid #9fb8cc; }
-      .card .pips i.on { background: var(--green); border-color: var(--ink); }
-      .card .desc { font-size: 12.5px; color: #3d5670; font-weight: 500; line-height: 1.25; }
-      .card .stat { opacity: 0.75; }
-      .card button { width: 100%; font-size: 15px; padding: 7px 8px; background: var(--gold); margin-top: 4px; }
-      .card button.poor { background: #dfe8ef; color: #7d8fa1; }
-      .card button.max { background: var(--green); color: var(--ink); }
-      .card.bought { animation: bought 0.45s; }
+      .store { width: min(900px, 100%); display: grid; grid-template-columns: 170px 1fr; gap: 10px; align-items: start; }
+      .tabs { display: grid; gap: 6px; }
+      .tabs button { display: grid; grid-template-columns: auto 34px 1fr; align-items: center; gap: 8px; text-align: left; padding: 6px 10px; font-size: 15px; position: relative; }
+      .tabs button .tk { font-size: 11px; opacity: 0.5; }
+      .tabs button img, .tabs button svg { width: 34px; height: 34px; object-fit: contain; }
+      .tabs button.on { background: var(--gold); }
+      .tabs button.can { border-color: var(--ink); background: linear-gradient(90deg, var(--paper) 60%, #fff3c4); }
+      .tabs button.on.can { background: var(--gold); }
+      .tabs button.can::after {
+        content: "🐟 " attr(data-n);
+        position: absolute;
+        right: -8px;
+        top: -9px;
+        min-width: 26px;
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: var(--red);
+        color: var(--ink);
+        border: 2.5px solid var(--ink);
+        box-shadow: 0 2px 0 var(--ink);
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.2;
+        animation: badge 1.4s ease-in-out infinite;
+      }
+      @keyframes badge { 0%, 100% { transform: scale(1) rotate(6deg); } 50% { transform: scale(1.14) rotate(-4deg); } }
+      @media (prefers-reduced-motion: reduce) { .tabs button.can::after { animation: none; } }
+      @media (max-width: 640px) { .tabs button.can::after { right: -4px; top: -8px; font-size: 11px; padding: 0 5px; } }
+      .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+      .items .blurb { grid-column: 1 / -1; margin: 0; color: var(--paper); text-align: left; font-size: 14px; text-shadow: 0 2px 0 var(--ink); }
+      .item { background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); padding: 8px 10px 10px; display: grid; grid-template-rows: 96px auto 1fr auto auto; gap: 3px; text-align: left; }
+      .item .art { display: grid; place-items: center; background: radial-gradient(circle at 50% 60%, #ffffff, #d7ebf7); border-radius: 10px; overflow: hidden; }
+      .item .art img { max-width: 92%; max-height: 90px; object-fit: contain; filter: drop-shadow(0 3px 0 rgba(13, 27, 42, 0.25)); }
+      .item .art svg { width: 64px; height: 64px; }
+      .item .nm { font-size: 16px; line-height: 1.1; }
+      .item .ds { font-size: 12.5px; color: #3d5670; font-weight: 500; line-height: 1.2; }
+      .item .st { font-size: 11.5px; color: #4a6a8a; }
+      .item button { width: 100%; padding: 6px; font-size: 15px; background: var(--gold); margin-top: 4px; }
+      .item.poor button { background: #dfe8ef; color: #7d8fa1; }
+      .item.use { background: #e6fff8; }
+      .item.use button { background: var(--green); opacity: 1; cursor: default; }
+      .item.old { opacity: 0.55; }
+      .item.old .art img { filter: grayscale(0.7); }
+      .item.old button { background: transparent; box-shadow: none; border-style: dashed; cursor: default; }
+      .item.sel { outline: 3px solid var(--gold); outline-offset: 2px; }
+      .item.bought { animation: bought 0.45s; }
       @keyframes bought { 30% { transform: scale(1.06) rotate(-1deg); background: #e0fbff; } }
+      .goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+      .goal-col { background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); padding: 8px 12px; text-align: left; }
+      .goal-col h4 { margin: 0 0 4px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #4a6a8a; }
+      .goal { display: flex; justify-content: space-between; font-size: 14px; padding: 1px 0; color: #3d5670; }
+      .goal.ok { color: var(--ink); }
+      .goal.ok span { color: #179f93; }
+      .goal b { font-weight: 600; }
+      @media (max-width: 640px) {
+        .store { grid-template-columns: 1fr; }
+        .tabs { grid-template-columns: repeat(3, 1fr); }
+        .tabs button { grid-template-columns: 1fr; justify-items: center; text-align: center; font-size: 12px; padding: 4px; gap: 0; }
+        .tabs button .tk { display: none; }
+        .items, .goals { grid-template-columns: 1fr 1fr; }
+        .item { grid-template-rows: 72px auto 1fr auto auto; }
+        .item .art img { max-height: 66px; }
+      }
       .shop-go { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
       #go { font-size: 26px; padding: 10px 40px; }
 
@@ -167,6 +215,7 @@
       .res .row b { font-weight: 700; }
       .res .row small { color: #4a6a8a; font-weight: 500; }
       .res .row.rec small { color: var(--red); }
+      .res .row.goal { color: #179f93; font-size: 14px; }
       .res .tot { border-top: 2px dashed #9fb8cc; margin-top: 6px; padding-top: 6px; font-size: 22px; }
       .res-board { width: min(380px, 94vw); }
       #rank { font-size: 13px; color: #4a6a8a; min-height: 1.2em; }
@@ -178,6 +227,31 @@
       #win-stats { color: #3d5670; text-shadow: none; }
       #win p { margin: 8px 0; font-size: 16px; }
 
+      .menu-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      #howto { width: min(420px, 92vw); text-align: left; font-size: 14px; font-weight: 500; }
+      #howto h3 { margin: 0 0 4px; font-size: 15px; }
+      #howto ul { margin: 0; padding-left: 18px; }
+      #howto li { margin: 2px 0; }
+      .title-pino { height: clamp(110px, 26vh, 230px); margin-top: 6px; filter: drop-shadow(0 6px 0 rgba(13, 27, 42, 0.35)); }
+      #story { justify-content: center; gap: 14px; background: rgba(13, 40, 72, 0.55); }
+      #story .panel { width: min(460px, 94vw); display: grid; gap: 10px; justify-items: center; padding: 16px 18px 14px; overflow: hidden; }
+      #story-art {
+        width: 100%;
+        height: clamp(150px, 34vh, 260px);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        border-radius: 14px;
+        background: radial-gradient(ellipse 60% 14% at 50% 94%, #c9dfee 98%, transparent 100%), linear-gradient(#8ccdf2, #d9f0fb);
+        border: 3px solid var(--ink);
+        padding-bottom: 4%;
+      }
+      #story-art img { display: block; height: 88%; width: auto; max-width: 90%; object-fit: contain; filter: drop-shadow(0 4px 0 rgba(13, 27, 42, 0.3)); animation: storyIn 0.35s ease-out; }
+      @keyframes storyIn { from { transform: translateY(10px) scale(0.94); opacity: 0; } }
+      #story-text { margin: 0; font-size: clamp(16px, 2.6vmin, 20px); line-height: 1.3; text-wrap: balance; max-width: 36ch; }
+      #story-dots { display: flex; gap: 6px; }
+      #story-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--ice); border: 2px solid var(--ink); }
+      #story-dots i.on { background: var(--gold); }
       #pause { justify-content: center; gap: 14px; background: rgba(13, 40, 72, 0.6); }
       #pause h2 { margin: 0; font-family: "Lilita One", "Fredoka", sans-serif; font-weight: 400; font-size: 60px; color: var(--paper); text-shadow: 0 4px 0 var(--ink); }
 
@@ -219,9 +293,24 @@
           <input id="nick-input" maxlength="16" placeholder="il tuo nick (facoltativo)" enterkeyhint="go" spellcheck="false" aria-label="Nick" />
           <button id="play" class="big" type="submit">GIOCA</button>
         </form>
-        <p class="hint" id="title-hint">Frecce ▲▼ per inclinarti · Spazio per i razzi</p>
+        <div class="menu-row">
+          <button id="howto-btn" type="button">Come si gioca</button>
+          <button id="reset" type="button" hidden>Nuova partita</button>
+        </div>
+        <div id="howto" class="panel" hidden>
+          <h3>Come si gioca</h3>
+          <ul>
+            <li>Ogni giorno un lancio: giù dallo scivolo e via, sopra la banchisa.</li>
+            <li><b>◀ ▶</b> o <b>▲ ▼</b> ruotano Pino: resta inclinato dove lo lasci.</li>
+            <li>Picchia per prendere velocità, poi tira su per salire. Troppo su = stallo.</li>
+            <li><b>Spazio</b>: razzi, spingono dove punta il becco.</li>
+            <li>Atterra radente per scivolare lontano. Di becco è un tonfo.</li>
+            <li>Paga in pesci: distanza, quota, velocità, durata, più gli obiettivi.</li>
+            <li>Nel negozio scegli scivolo, slitta, aliante, razzi, carburante. Traguardo: 6.000 m.</li>
+          </ul>
+        </div>
+        <p class="hint" id="title-hint">Frecce per ruotare Pino · Spazio per i razzi</p>
         <p class="small">Il nick lo vede solo Davide, la classifica pubblica è anonima.</p>
-        <button id="reset" class="link" type="button" hidden>Ricomincia da capo</button>
       </div>
       <div id="title-board" class="panel">
         <div class="board-head">CLASSIFICA</div>
@@ -229,11 +318,20 @@
       </div>
     </div>
 
+    <div id="story" class="screen" hidden>
+      <div class="panel">
+        <div id="story-art"></div>
+        <p id="story-text"></p>
+        <div id="story-dots"></div>
+      </div>
+      <button id="story-next" class="big" type="button">AVANTI</button>
+    </div>
+
     <div id="shop" class="screen" hidden>
       <div class="shop-head">
         <div>
-          <h2>L'officina di Pino</h2>
-          <div class="date" id="date">Volo 1</div>
+          <h2>Il negozio di Pino</h2>
+          <div class="date" id="date">Giorno 1</div>
         </div>
         <div class="money" id="money">0 🐟</div>
       </div>
@@ -241,7 +339,10 @@
         <div class="route-txt"><span id="route-best">Record: 0 m</span><span id="route-next">Prossima tappa</span></div>
         <div class="route-bar" id="route-bar"><div class="route-fill" id="route-fill"></div><span class="route-goal">🏁</span></div>
       </div>
-      <div class="cards" id="cards"></div>
+      <div class="store">
+        <div class="tabs" id="tabs" role="tablist"></div>
+        <div id="items" class="items"></div>
+      </div>
       <div class="shop-go">
         <button id="go" class="big red" type="button">VOLA!</button>
       </div>
@@ -255,7 +356,7 @@
         <ol id="board-res" class="board"></ol>
         <div id="rank">&nbsp;</div>
       </div>
-      <button id="to-shop" class="big" type="button">IN OFFICINA</button>
+      <button id="to-shop" class="big" type="button">AL NEGOZIO</button>
     </div>
 
     <div id="win" class="screen" hidden>
@@ -270,7 +371,7 @@
     <div id="pause" class="screen" hidden>
       <h2>Pausa</h2>
       <button id="resume" class="big" type="button">CONTINUA</button>
-      <button id="quit" type="button">Torna in officina</button>
+      <button id="quit" type="button">Torna al negozio</button>
     </div>
 
     <div id="touch" hidden>

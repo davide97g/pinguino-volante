@@ -1,0 +1,9 @@
+Use your built-in image generation tool to create 2 separate images for the 2D browser game "Pinguino Volante" (a penguin with a striped beanie who flies with sleds, gliders and rockets over Antarctica). Save each PNG into ./raw/ with the given file name. Do not write any code.
+
+SHARED STYLE (must match the existing game art exactly): cute, polished 2D mobile-game cartoon art, flat colours with soft cel shading and one highlight, thick dark navy outline (#0d1b2a) around every shape, chunky readable silhouettes. Pure side view, everything facing RIGHT. Background: one perfectly flat solid magenta #FF00FF everywhere (removed later with a chroma key): no gradient, no shadows on the background, no ground, no text, no letters, no numbers, no frame. Objects well separated with lots of magenta between them, none touching the border, none touching each other. Original designs, not from any existing game.
+
+1. raw/sky.png — nine sky characters in a 3x3 grid, similar visual weight each:
+   row 1: (a) a grumpy seagull flying, wings UP; (b) the same seagull, wings DOWN; (c) a big majestic albatross gliding with long straight wings, smug face.
+   row 2: (d) a small red propeller biplane with a goggled walrus pilot waving; (e) a hot-air balloon with orange-and-cream striped envelope and a basket holding two tiny penguins with binoculars; (f) a white passenger jet airliner with ice-blue stripe, round windows.
+   row 3: (g) a white weather balloon with a small instrument box hanging; (h) a cute flying saucer UFO with a dome and a tiny green alien waving; (i) a satellite with blue solar panels.
+2. raw/clouds.png — four fluffy cartoon clouds in a 2x2 grid, white with pale blue shading and navy outline: a big wide cumulus; a medium round cloud; a long flat cloud; a small puffy cloud with a sleepy smiling face.

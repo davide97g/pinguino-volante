@@ -1,0 +1,64 @@
+{
+ "pino": [
+  "pino-0.png",
+  "pino-1.png",
+  "pino-2.png"
+ ],
+ "slitta": [
+  "slitta-0.png",
+  "slitta-1.png",
+  "slitta-2.png",
+  "slitta-3.png",
+  "slitta-4.png",
+  "slitta-5.png"
+ ],
+ "ali": [
+  null,
+  "ali-1.png",
+  "ali-2.png",
+  "ali-3.png",
+  "ali-4.png",
+  "ali-5.png"
+ ],
+ "razzi": [
+  null,
+  "razzi-1.png",
+  "razzi-2.png",
+  "razzi-3.png",
+  "razzi-4.png",
+  "razzi-5.png"
+ ],
+ "carburante": [
+  "carburante-0.png",
+  "carburante-1.png",
+  "carburante-2.png",
+  "carburante-3.png",
+  "carburante-4.png",
+  "carburante-5.png"
+ ],
+ "rampa": [
+  "rampa-0.png",
+  "rampa-1.png",
+  "rampa-2.png",
+  "rampa-3.png",
+  "rampa-4.png",
+  "rampa-5.png"
+ ],
+ "cielo": [
+  "cielo-0.png",
+  "cielo-1.png",
+  "cielo-2.png",
+  "cielo-3.png",
+  "cielo-4.png",
+  "cielo-5.png",
+  "cielo-6.png",
+  "cielo-7.png",
+  "cielo-8.png"
+ ],
+ "nuvole": [
+  "nuvole-0.png",
+  "nuvole-1.png",
+  "nuvole-2.png",
+  "nuvole-3.png"
+ ]
+}

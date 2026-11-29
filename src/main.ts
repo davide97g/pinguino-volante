@@ -1,26 +1,35 @@
 import { initAudio, isMuted, music, quietFlight, setFlight, sfx, toggleMute } from "./audio";
 import { drawRider, RIDER_LIFT, RIDER_UNIT } from "./rider";
 import {
+  BOOST_FUEL,
   BOOST_THRUST,
   fish,
   fuelOf,
   GOAL,
+  goalId,
+  GOALS,
   nextTarget,
   PAY,
   RAMP_DROP,
+  RAMP_LIP,
+  SHOP,
   SLED_DRAG,
   SLED_FRICTION,
+  STAT_LABEL,
+  STAT_UNIT,
   TARGETS,
   TIME_SCALE,
-  UPGRADES,
-  WING_DRAG,
-  BOOST_FUEL,
+  WING_LIFT,
   type Levels,
+  type StatKey,
   type UpKey,
 } from "./config";
+import { ART, loadArt } from "./art";
+import { drawSpriteRider, spritesReady } from "./sprite-rider";
+import { buildGags, GAG_LINES, gagSprite, gagX, gagY, hasSkyArt, type Gag } from "./sky";
 import { drawFar, drawGround, drawHills, drawMarkers, drawRamp, drawRecordFlag, drawSky, drawSpires, label, star, sx, sy, type View } from "./scenery";
 import { board, player, setNick, submit, type Board } from "./scores";
-import { buildRamp, newFlyer, rampAt, step, type Flyer, type Ramp } from "./sim";
+import { buildRamp, flightTime, newFlyer, rampAt, STALL, step, type Flyer, type Ramp } from "./sim";
 import { buildSpires, ground } from "./world";
 
 // ---------- salvataggio ----------
@@ -31,11 +40,13 @@ type Save = {
   best: number;
   bestAlt: number;
   bestKmh: number;
+  bestTime: number;
+  goals: string[];
   won: boolean;
   wonRun: number;
   playTime: number;
 };
-const KEY = "pinguino-volante-v2";
+const KEY = "pinguino-volante-v3";
 const fresh = (): Save => ({
   money: 0,
   lv: { rampa: 0, slitta: 0, ali: 0, razzi: 0, carburante: 0 },
@@ -43,6 +54,8 @@ const fresh = (): Save => ({
   best: 0,
   bestAlt: 0,
   bestKmh: 0,
+  bestTime: 0,
+  goals: [],
   won: false,
   wonRun: 0,
   playTime: 0,
@@ -92,7 +105,8 @@ const ui = {
   nickForm: $("nick") as HTMLFormElement,
   nickInput: $("nick-input") as HTMLInputElement,
   reset: $("reset"),
-  cards: $("cards"),
+  tabs: $("tabs"),
+  items: $("items"),
   money: $("money"),
   date: $("date"),
   res: $("res"),
@@ -101,12 +115,15 @@ const ui = {
 };
 
 // ---------- stato ----------
-type State = "title" | "shop" | "ready" | "fly" | "results" | "win";
+type State = "title" | "story" | "shop" | "ready" | "fly" | "results" | "win";
 let state: State = "title";
 let paused = false;
 let clock = 0;
 
 const spires = buildSpires();
+const gags = buildGags();
+const gagOrder = [...gags.filter((x) => x.kind === "nuvola"), ...gags.filter((x) => x.kind !== "nuvola")];
+const met = new Set<number>(); // gag incontrate in questo volo
 
 let ramp: Ramp = buildRamp(save.lv.rampa);
 let f: Flyer = newFlyer(save.lv, ramp);
@@ -183,10 +200,11 @@ window.addEventListener("keydown", (e) => {
   if (paused) return;
   if (state === "ready" && (k === " " || k === "arrowup" || k === "enter" || k === "w")) startRun();
   else if (state === "shop") {
-    if (k === " " || k === "enter") goFly();
-    const n = Number(k);
-    if (n >= 1 && n <= UPGRADES.length) buy(UPGRADES[n - 1].key);
+    if (k === " ") goFly();
+    else shopKey(k);
   } else if (state === "results" && (k === " " || k === "enter")) toShop();
+  else if (state === "title" && k === "enter" && !typing(e)) play();
+  else if (state === "story" && (k === " " || k === "enter")) storyNext();
   else if (state === "win" && (k === " " || k === "enter")) afterWin();
 });
 window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
@@ -260,21 +278,65 @@ document.addEventListener("visibilitychange", () => {
 ui.nickInput.value = player().nick || "";
 ui.nickForm.addEventListener("submit", (e) => {
   e.preventDefault();
+  play();
+});
+function play() {
+  if (state !== "title") return;
   setNick(ui.nickInput.value);
   ui.nickInput.blur();
   initAudio();
   sfx.go();
-  toShop();
+  if (save.run <= 1) startStory();
+  else toShop();
+}
+function syncTitle() {
+  $("play").textContent = save.run > 1 ? `CONTINUA · GIORNO ${save.run}` : "GIOCA";
+  ui.reset.hidden = save.run <= 1;
+}
+syncTitle();
+$("howto-btn").addEventListener("click", () => {
+  initAudio();
+  sfx.click();
+  $("howto").hidden = !$("howto").hidden;
 });
-ui.reset.hidden = save.run <= 1;
+
+// ---------- la storia: tre vignette prima del primo giorno ----------
+const STORY = [
+  { pose: 2, text: "Nella colonia tutti dicono la stessa cosa: «I pinguini non volano»." },
+  { pose: 0, text: "Pino non ci sta. Ha un berretto a righe, degli occhialoni e un mucchietto di neve." },
+  { pose: 1, text: "Ogni giorno un lancio. Ogni lancio, qualche pesce per migliorare l'attrezzatura. Fino a volare davvero." },
+];
+let storyI = 0;
+function startStory() {
+  storyI = 0;
+  show("story");
+  renderStory();
+}
+function renderStory() {
+  const st = STORY[storyI];
+  $("story-text").textContent = st.text;
+  $("story-art").innerHTML = ART.pino?.[st.pose] ? `<img src="${ART.pino[st.pose]}" alt="Pino">` : "";
+  ($("story-art") as HTMLElement).hidden = !ART.pino?.[st.pose];
+  $("story-next").textContent = storyI < STORY.length - 1 ? "AVANTI" : "AL NEGOZIO";
+  $("story-dots").innerHTML = STORY.map((_, i) => `<i class="${i === storyI ? "on" : ""}"></i>`).join("");
+}
+function storyNext() {
+  if (state !== "story") return;
+  sfx.click();
+  if (storyI < STORY.length - 1) {
+    storyI++;
+    renderStory();
+  } else toShop();
+}
+$("story-next").addEventListener("click", storyNext);
 ui.reset.addEventListener("click", () => {
-  if (!confirm("Ricominciare da capo? Perdi pesci, potenziamenti e record.")) return;
+  if (!confirm("Ricominciare da capo? Perdi pesci, oggetti, obiettivi e record.")) return;
   save = fresh();
   persist();
-  ui.reset.hidden = true;
+  syncTitle();
   sfx.click();
 });
-if (isTouch) $("title-hint").textContent = "Tasti ▲▼ per inclinarti · RAZZO per la spinta";
+if (isTouch) $("title-hint").textContent = "Tasti ▲▼ per ruotare Pino · RAZZO per la spinta";
 
 function renderBoard(el: HTMLElement, b: Board | null) {
   if (!b || !b.rows.length) {
@@ -289,85 +351,78 @@ void board(5).then((b) => renderBoard($("board-title"), b));
 
 const fmtNum = (n: number) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
-// ---------- officina ----------
+// ---------- negozio ----------
 const TIPS = [
-  "Consiglio: appena lasci lo scivolo tieni il becco un filo in su",
-  "Consiglio: picchia per prendere velocità, poi tira su piano",
-  "Consiglio: becco troppo in su = STALLO, e si cade",
-  "Consiglio: i razzi rendono di più con il becco in su",
-  "Consiglio: atterra dritto, di becco è una panciata",
-  "Consiglio: toccata la neve, tieni su per saltare di nuovo",
-  "Consiglio: si guadagna con distanza, quota e velocità",
+  "Le frecce ruotano Pino e lui resta inclinato dove lo lasci",
+  "Picchia per prendere velocità, poi tira su: la velocità diventa quota",
+  "Becco troppo in su = STALLO: la portanza sparisce e si cade",
+  "Atterra radente, col becco appena in su: si scivola lontano",
+  "Di becco nella neve è un tonfo: il volo finisce lì",
+  "I razzi spingono dove punta il becco: puntalo in su per la quota",
+  "Si guadagna con distanza, quota, velocità e durata del volo",
+  "Ogni obiettivo raggiunto paga un premio, una volta sola",
 ];
 const ICONS: Record<UpKey, string> = {
-  rampa: `<svg viewBox="0 0 48 48"><path d="M4 40 L4 10 Q10 32 44 34 L44 40 Z" fill="#e6f2fa" stroke="#0d1b2a" stroke-width="3" stroke-linejoin="round"/><path d="M4 10 Q10 32 44 34" fill="none" stroke="#8fd0f0" stroke-width="3"/><path d="M4 22H16M4 31H30" stroke="#7fa6c4" stroke-width="2"/></svg>`,
-  slitta: `<svg viewBox="0 0 48 48"><path d="M4 30 H38 Q46 30 44 20" fill="none" stroke="#0d1b2a" stroke-width="5" stroke-linecap="round"/><path d="M4 30 H38 Q46 30 44 20" fill="none" stroke="#9fb3c8" stroke-width="2.5" stroke-linecap="round"/><path d="M12 22 V29 M30 22 V29" stroke="#0d1b2a" stroke-width="2.5"/><rect x="4" y="16" width="36" height="7" rx="3" fill="#d1495b" stroke="#0d1b2a" stroke-width="2.5"/><path d="M2 10 H14 M6 4 H18" stroke="#5bc0eb" stroke-width="2.5" stroke-linecap="round"/></svg>`,
-  ali: `<svg viewBox="0 0 48 48"><path d="M6 36 Q10 12 44 6 Q40 14 42 18 Q34 20 36 26 Q26 28 26 34 Q16 34 6 36 Z" fill="#fdfdfb" stroke="#0d1b2a" stroke-width="3" stroke-linejoin="round"/><path d="M44 6 Q40 14 42 18 Q38 18 34 14 Z" fill="#3a4a63"/><path d="M14 32 Q20 22 34 14 M20 33 Q26 26 36 22" fill="none" stroke="#9fb8cc" stroke-width="2" stroke-linecap="round"/></svg>`,
-  razzi: `<svg viewBox="0 0 48 48"><path d="M24 4 L31 14 L31 32 L17 32 L17 14 Z" fill="#e94f37" stroke="#0d1b2a" stroke-width="3" stroke-linejoin="round"/><rect x="17" y="18" width="14" height="5" fill="#ffd166"/><path d="M20 34 L17 44 M24 34 L24 46 M28 34 L31 44" stroke="#5bc0eb" stroke-width="3" stroke-linecap="round"/></svg>`,
-  carburante: `<svg viewBox="0 0 48 48"><path d="M12 10 H32 L38 16 V42 H12 Z" fill="#ff9f1c" stroke="#0d1b2a" stroke-width="3" stroke-linejoin="round"/><rect x="18" y="4" width="10" height="7" rx="2" fill="#5b6b80" stroke="#0d1b2a" stroke-width="2.5"/><path d="M18 22 L30 34 M30 22 L18 34" stroke="#0d1b2a" stroke-width="3" stroke-linecap="round"/></svg>`,
+  rampa: `<svg viewBox="0 0 48 48"><path d="M4 40 L4 10 Q10 32 44 34 L44 40 Z" fill="#e6f2fa" stroke="#0d1b2a" stroke-width="3" stroke-linejoin="round"/><path d="M4 10 Q10 32 44 34" fill="none" stroke="#8fd0f0" stroke-width="3"/></svg>`,
+  slitta: `<svg viewBox="0 0 48 48"><path d="M4 30 H38 Q46 30 44 20" fill="none" stroke="#0d1b2a" stroke-width="5" stroke-linecap="round"/><rect x="4" y="16" width="36" height="7" rx="3" fill="#d1495b" stroke="#0d1b2a" stroke-width="2.5"/></svg>`,
+  ali: `<svg viewBox="0 0 48 48"><path d="M6 36 Q10 12 44 6 Q40 14 42 18 Q34 20 36 26 Q26 28 26 34 Q16 34 6 36 Z" fill="#fdfdfb" stroke="#0d1b2a" stroke-width="3" stroke-linejoin="round"/></svg>`,
+  razzi: `<svg viewBox="0 0 48 48"><path d="M24 4 L31 14 L31 32 L17 32 L17 14 Z" fill="#e94f37" stroke="#0d1b2a" stroke-width="3" stroke-linejoin="round"/><rect x="17" y="18" width="14" height="5" fill="#ffd166"/></svg>`,
+  carburante: `<svg viewBox="0 0 48 48"><path d="M12 10 H32 L38 16 V42 H12 Z" fill="#ff9f1c" stroke="#0d1b2a" stroke-width="3" stroke-linejoin="round"/><rect x="18" y="4" width="10" height="7" rx="2" fill="#5b6b80" stroke="#0d1b2a" stroke-width="2.5"/></svg>`,
 };
+// immagine dell'oggetto: lo sprite generato se c'è, altrimenti l'icona vettoriale
+const itemArt = (k: UpKey, i: number) => (ART[k]?.[i] ? `<img src="${ART[k]![i]}" alt="" draggable="false">` : ICONS[k]);
 
 function statLine(k: UpKey, l: number): string {
   switch (k) {
     case "rampa":
-      return `${RAMP_DROP[l]} m di dislivello`;
+      return `${RAMP_DROP[l]} m di discesa · dente a ${RAMP_LIP[l]} m`;
     case "slitta":
-      return `attrito ${Math.round((SLED_FRICTION[l] / SLED_FRICTION[0]) * 100)}%, aria ${Math.round((SLED_DRAG[l] / SLED_DRAG[0]) * 100)}%`;
+      return `attrito ${Math.round((SLED_FRICTION[l] / SLED_FRICTION[0]) * 100)}% · aria ${Math.round((SLED_DRAG[l] / SLED_DRAG[0]) * 100)}%`;
     case "ali":
-      return `resistenza ${Math.round((WING_DRAG[l] / WING_DRAG[0]) * 100)}%`;
+      return l ? `portanza ×${(WING_LIFT[l] / WING_LIFT[0]).toFixed(1).replace(".", ",")}` : "portanza ×1";
     case "razzi":
-      return l ? `spinta ${BOOST_THRUST[l]}` : "nessuna spinta";
+      return l ? `spinta ${BOOST_THRUST[l]} m/s²` : "nessuna spinta";
     case "carburante":
       return `${BOOST_FUEL[l].toFixed(1).replace(".", ",")} s di razzo`;
   }
 }
 
-function buildCards() {
-  ui.cards.innerHTML = UPGRADES.map(
-    (u, i) => `<div class="panel card" id="card-${u.key}">
-      <div class="ic">${ICONS[u.key]}</div>
-      <h3>${i + 1} · ${u.title}</h3>
-      <div class="now"></div>
-      <div class="pips">${u.levels
-        .slice(1)
-        .map(() => "<i></i>")
-        .join("")}</div>
-      <div class="desc"></div>
-      <button type="button" data-k="${u.key}"></button>
-    </div>`,
-  ).join("");
-  ui.cards.querySelectorAll("button").forEach((b) =>
+type Tab = UpKey | "obiettivi";
+let tab: Tab = "rampa";
+function buildTabs() {
+  const tabs: { k: Tab; t: string }[] = [...SHOP.map((c) => ({ k: c.key as Tab, t: c.title })), { k: "obiettivi", t: "Obiettivi" }];
+  ui.tabs.innerHTML = tabs
+    .map((x, i) => `<button type="button" role="tab" data-t="${x.k}"><span class="tk">${i + 1}</span>${x.k === "obiettivi" ? "🏆" : itemArt(x.k as UpKey, ART[x.k as UpKey] ? 3 : 0)}<b>${x.t}</b></button>`)
+    .join("");
+  ui.tabs.querySelectorAll("button").forEach((b) =>
     b.addEventListener("click", () => {
       initAudio();
-      buy(b.dataset.k as UpKey);
+      setTab(b.dataset.t as Tab);
     }),
   );
 }
-buildCards();
+function setTab(t: Tab) {
+  if (tab !== t) sfx.click();
+  tab = t;
+  renderShop();
+}
 
 function renderShop() {
   ui.money.textContent = fish(save.money);
-  ui.date.textContent = save.won
-    ? `Volo ${save.run} · Traguardo raggiunto! Ora vola ancora più lontano.`
-    : `Volo ${save.run} · Traguardo finale: ${fmtNum(GOAL)} m`;
-  for (const u of UPGRADES) {
-    const l = save.lv[u.key];
-    const card = $(`card-${u.key}`);
-    const next = u.levels[l + 1];
-    card.querySelector(".now")!.textContent = u.levels[l].name;
-    card.querySelectorAll(".pips i").forEach((p, i) => p.classList.toggle("on", i < l));
-    const desc = card.querySelector(".desc")!;
-    const btn = card.querySelector("button")!;
-    if (next) {
-      desc.innerHTML = `<b>${next.name}</b>: ${next.desc}<br><span class="stat">${statLine(u.key, l)} → ${statLine(u.key, l + 1)}</span>`;
-      btn.textContent = fish(next.cost);
-      btn.className = next.cost > save.money ? "poor" : "";
-    } else {
-      desc.innerHTML = `${u.levels[l].desc}<br><span class="stat">${statLine(u.key, l)}</span>`;
-      btn.textContent = "AL MASSIMO";
-      btn.className = "max";
-    }
-  }
+  ui.date.textContent = save.won ? `Giorno ${save.run} · Traguardo raggiunto! Ora vola ancora più lontano.` : `Giorno ${save.run}`;
+  ui.tabs.querySelectorAll("button").forEach((b) => {
+    const t = b.dataset.t as Tab;
+    b.classList.toggle("on", t === tab);
+    b.setAttribute("aria-selected", String(t === tab));
+    // puntino se c'è qualcosa di comprabile
+    const c = SHOP.find((x) => x.key === t);
+    const n = c ? c.items.filter((it, i) => i > save.lv[c.key] && it.cost <= save.money).length : 0;
+    b.classList.toggle("can", n > 0);
+    b.dataset.n = String(n);
+    b.title = n ? `${n} ${n === 1 ? "oggetto" : "oggetti"} da comprare` : "";
+  });
+  if (tab === "obiettivi") renderGoals();
+  else renderItems(tab);
   // percorso
   const top = Math.max(GOAL, save.best);
   ($("route-fill") as HTMLElement).style.width = `${Math.min(100, (save.best / top) * 100)}%`;
@@ -380,41 +435,95 @@ function renderShop() {
     t.title = `${fmtNum(x)} m`;
     bar.append(t);
   }
-  $("route-best").textContent = `Record: ${fmtNum(save.best)} m · ${fmtNum(save.bestAlt)} m di quota · ${fmtNum(save.bestKmh)} km/h`;
-  const nx = nextTarget(save.best);
-  $("route-next").textContent = nx ? `Prossimo traguardo: ${fmtNum(nx)} m` : "Oltre il traguardo!";
-  $("shop-hint").textContent = `${TIPS[(save.run - 1) % TIPS.length]}${isTouch ? "" : " · Tasti 1-5 per comprare, Spazio per volare"}`;
+  $("route-best").textContent = `Record: ${fmtNum(save.best)} m · ${fmtNum(save.bestAlt)} m di quota · ${fmtNum(save.bestKmh)} km/h · ${fmtNum(save.bestTime)} s`;
+  $("route-next").textContent = `Traguardo: ${fmtNum(GOAL)} m`;
+  $("shop-hint").textContent = `${TIPS[(save.run - 1) % TIPS.length]}${isTouch ? "" : " · 1-6 schede, ←→ oggetti, Invio compra, Spazio vola"}`;
 }
 
-function buy(k: UpKey) {
+let sel = 1;
+function renderItems(k: UpKey) {
+  const c = SHOP.find((x) => x.key === k)!;
+  const own = save.lv[k];
+  sel = Math.max(0, Math.min(c.items.length - 1, sel));
+  ui.items.className = "items";
+  ui.items.innerHTML =
+    `<p class="blurb">${c.blurb}</p>` +
+    c.items
+      .map((it, i) => {
+        const st = i === own ? "use" : i < own ? "old" : it.cost <= save.money ? "buy" : "poor";
+        const btn = st === "use" ? "IN USO" : st === "old" ? "superato" : fish(it.cost);
+        return `<div class="item ${st}${i === sel ? " sel" : ""}" data-i="${i}">
+          <div class="art">${itemArt(k, i)}</div>
+          <div class="nm">${it.name}</div>
+          <div class="ds">${it.desc}</div>
+          <div class="st">${statLine(k, i)}</div>
+          <button type="button" data-i="${i}" ${st === "use" || st === "old" ? "disabled" : ""}>${btn}</button>
+        </div>`;
+      })
+      .join("");
+  ui.items.querySelectorAll<HTMLButtonElement>("button").forEach((b) =>
+    b.addEventListener("click", () => {
+      initAudio();
+      buy(k, Number(b.dataset.i));
+    }),
+  );
+}
+
+function renderGoals() {
+  ui.items.className = "goals";
+  const by = (s: StatKey) => GOALS.filter((g) => g.stat === s);
+  ui.items.innerHTML = (Object.keys(STAT_LABEL) as StatKey[])
+    .map(
+      (s) =>
+        `<div class="goal-col"><h4>${STAT_LABEL[s]}</h4>${by(s)
+          .map((g) => {
+            const ok = save.goals.includes(goalId(g));
+            return `<div class="goal${ok ? " ok" : ""}"><span>${ok ? "✔" : "○"} ${fmtNum(g.value)} ${STAT_UNIT[s]}</span><b>${fish(g.reward)}</b></div>`;
+          })
+          .join("")}</div>`,
+    )
+    .join("");
+}
+
+function buy(k: UpKey, i: number) {
   if (state !== "shop") return;
-  const u = UPGRADES.find((x) => x.key === k)!;
-  const next = u.levels[save.lv[k] + 1];
-  const card = $(`card-${k}`);
-  if (!next) return sfx.nope();
-  if (next.cost > save.money) {
+  const c = SHOP.find((x) => x.key === k)!;
+  const it = c.items[i];
+  const el = ui.items.querySelector<HTMLElement>(`.item[data-i="${i}"]`);
+  if (!it || i <= save.lv[k]) return sfx.nope();
+  if (it.cost > save.money) {
     sfx.nope();
-    card.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }], { duration: 220 });
+    el?.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }], { duration: 220 });
     return;
   }
-  save.money -= next.cost;
-  save.lv[k]++;
+  save.money -= it.cost;
+  save.lv[k] = i;
   persist();
   sfx.buy();
-  card.classList.remove("bought");
-  void card.offsetWidth;
-  card.classList.add("bought");
   ui.money.classList.remove("pop");
   void ui.money.offsetWidth;
   ui.money.classList.add("pop");
   if (k === "rampa") ramp = buildRamp(save.lv.rampa);
   prepRun();
   renderShop();
+  ui.items.querySelector(`.item[data-i="${i}"]`)?.classList.add("bought");
+}
+const TABS: Tab[] = ["rampa", "slitta", "ali", "razzi", "carburante", "obiettivi"];
+function shopKey(k: string) {
+  const n = Number(k);
+  if (n >= 1 && n <= TABS.length) return setTab(TABS[n - 1]);
+  if (tab === "obiettivi") return;
+  if (k === "arrowright" || k === "arrowleft") {
+    sel += k === "arrowright" ? 1 : -1;
+    sfx.click();
+    renderShop();
+  } else if (k === "enter") buy(tab, sel);
 }
 
 function show(s: State) {
   state = s;
   ui.title.hidden = s !== "title";
+  $("story").hidden = s !== "story";
   ui.shop.hidden = s !== "shop";
   ui.results.hidden = s !== "results";
   ui.win.hidden = s !== "win";
@@ -452,6 +561,7 @@ function prepRun() {
   ramp = buildRamp(save.lv.rampa);
   f = newFlyer(save.lv, ramp);
   marks = [];
+  met.clear();
   endT = 0;
   winNow = false;
   dizzy = 0;
@@ -481,8 +591,9 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 function updateFly(dt: number) {
   // dt reale; il mondo gira TIME_SCALE volte più veloce
   const gdt = dt * TIME_SCALE;
-  const up = keys.has("arrowup") || keys.has("w") || touch.up;
-  const down = keys.has("arrowdown") || keys.has("s") || touch.down;
+  // becco in su: ▲ o ◀ (antiorario); becco in giù: ▼ o ▶
+  const up = keys.has("arrowup") || keys.has("arrowleft") || keys.has("w") || keys.has("a") || touch.up;
+  const down = keys.has("arrowdown") || keys.has("arrowright") || keys.has("s") || keys.has("d") || touch.down;
   const boost = keys.has(" ") || keys.has("shift") || touch.boost;
 
   const wasPhase = f.phase;
@@ -491,7 +602,8 @@ function updateFly(dt: number) {
   step(f, save.lv, ramp, { pitch: (up ? 1 : 0) - (down ? 1 : 0), boost }, gdt);
   if (f.boosting && !wasBoost) {
     sfx.ignite();
-    shake = Math.max(shake, 0.25);
+    shake = Math.max(shake, 0.6);
+    flash = Math.max(flash, 0.12);
   }
   if (hadFuel && f.fuel <= 0 && fuelOf(save.lv) > 0) {
     sfx.fizzle();
@@ -506,13 +618,15 @@ function updateFly(dt: number) {
   const v = Math.hypot(f.vx, f.vy);
   // scie
   if (f.boosting) {
-    // ugello del razzo: dietro la schiena
-    const tx = f.x - (Math.cos(f.th) * 1.2 + Math.sin(f.th) * 0.3) * sc;
-    const ty = f.y - (Math.sin(f.th) * 1.2 - Math.cos(f.th) * 0.3) * sc;
+    // ugello del razzo: sotto il retro della slitta (sprite) o dietro la schiena (disegno vettoriale)
+    const [ax, ay] = spritesReady() ? [-1.6, -0.3] : [-1.2, 0.3];
+    const tx = f.x + (Math.cos(f.th) * ax - Math.sin(f.th) * ay) * sc;
+    const ty = f.y + (Math.sin(f.th) * ax + Math.cos(f.th) * ay) * sc;
     const back = f.th + Math.PI;
     emit(tx, ty, 3, { color: Math.random() < 0.5 ? "#fff3b0" : "#7fd8ff", speed: 14, dir: back, spread: 0.7, vx: f.vx * 0.6, vy: f.vy * 0.6, size: 3, max: 0.35, kind: "spark" });
     emit(tx, ty, 1, { color: "#ffffff", speed: 6, dir: back, spread: 1.6, vx: f.vx * 0.5, vy: f.vy * 0.5, size: 4, max: 0.6, kind: "puff" });
     if (Math.random() < 0.25) sfx.crackle();
+    shake = Math.max(shake, 0.12 + save.lv.razzi * 0.03); // il razzo fa tremare tutto
   } else if (f.phase === "air" && v > 25 && Math.random() < 0.5) {
     emit(f.x - Math.cos(f.th) * 2 * sc, f.y - Math.sin(f.th) * 2 * sc, 1, { color: "#ffffff", speed: 0.5, size: 2, max: 0.5, kind: "dot" });
   }
@@ -553,6 +667,7 @@ function updateFly(dt: number) {
     }
   }
 
+  if (f.phase === "air") meetGags();
   dizzy = Math.max(0, dizzy - dt);
   if (f.phase === "stop") {
     endT += dt;
@@ -561,19 +676,146 @@ function updateFly(dt: number) {
   }
 }
 
+// ---------- incontri nel cielo ----------
+const gagT = () => (state === "fly" || state === "results" ? f.t : clock);
+function meetGags() {
+  const sc = befScale() / cam.k; // metri per "pinguino" disegnato
+  const t = f.t;
+  for (const gg of gags) {
+    if (met.has(gg.id)) continue;
+    const gx = gagX(gg, t);
+    const half = (gg.size * sc) / 2;
+    if (Math.abs(gx - f.x) > half + 2 * sc) continue;
+    const gy = gagY(gg, t);
+    const r = (gg.kind === "nuvola" ? 0.4 : 0.5) * gg.size * sc + 0.6 * sc;
+    if (Math.hypot(gx - f.x, (gy - f.y) * (gg.kind === "nuvola" ? 2.2 : 1.4)) > r) continue;
+    met.add(gg.id);
+    const line = pick(GAG_LINES[gg.kind]);
+    const say = (col = "#ffffff", size = 20) => pop(gx, gy + half * 0.6, line, col, size);
+    switch (gg.kind) {
+      case "gabbiano":
+        f.vy += 2.5;
+        emit(f.x, f.y, 14, { color: "#ffffff", speed: 6, size: 3, max: 1.2, kind: "feather" });
+        sfx.bounce(6);
+        say("#fff3b0", 18);
+        break;
+      case "albatro":
+        f.vy += 7;
+        f.vx += 3;
+        emit(f.x, f.y, 10, { color: "#d6f0ff", speed: 5, size: 3, max: 1, kind: "feather" });
+        sfx.milestone();
+        say("#9be7ff");
+        break;
+      case "nuvola":
+        flash = Math.max(flash, 0.12);
+        emit(f.x, f.y, 16, { color: "#ffffff", speed: 6, size: 6, max: 0.9, kind: "puff" });
+        if (gg.id % 3 === 0) say("#ffffff", 18);
+        break;
+      case "ufo":
+        f.vy += 14;
+        emit(f.x, f.y, 18, { color: "#9bffb0", speed: 5, size: 3, max: 1.3, grav: -6, kind: "star" });
+        sfx.milestone();
+        say("#9bffb0", 22);
+        break;
+      default:
+        sfx.tick(4);
+        say(gg.kind === "jet" ? "#ffd166" : "#ffffff", 20);
+    }
+  }
+}
+
+function drawGags(v: View) {
+  if (!hasSkyArt()) return;
+  const t = gagT();
+  const s = befScale();
+  // due passate: prima le nuvole, poi chi ci vola davanti
+  for (const gg of gagOrder) {
+    const w = gg.size * s;
+    const X = sx(v, gagX(gg, t));
+    if (X < -w * 2.5 || X > v.W + w * 2.5) continue;
+    const Y = sy(v, gagY(gg, t));
+    if (Y < -w || Y > v.H + w) continue;
+    const spr = gagSprite(gg, clock);
+    if (!spr) continue;
+    const h = (w * spr.h) / spr.w;
+    g.save();
+    g.translate(X, Y);
+    if (gg.vx < 0) g.scale(-1, 1); // chi viene incontro guarda a sinistra
+    if (gg.kind === "aereo") {
+      // lo striscione dietro l'aereo
+      const bw = w * 1.7;
+      const bh = w * 0.32;
+      const bx = -w * 0.55 - bw;
+      const wave = Math.sin(clock * 6) * bh * 0.12;
+      g.strokeStyle = INK_COL;
+      g.lineWidth = Math.max(1, w * 0.012);
+      g.beginPath();
+      g.moveTo(-w * 0.42, 0);
+      g.lineTo(bx + bw, wave);
+      g.stroke();
+      g.fillStyle = "#fbf6ea";
+      g.strokeStyle = INK_COL;
+      g.lineWidth = Math.max(2, w * 0.025);
+      g.beginPath();
+      g.moveTo(bx, -bh / 2 - wave);
+      g.quadraticCurveTo(bx + bw / 2, -bh / 2 + wave * 2, bx + bw, -bh / 2 + wave);
+      g.lineTo(bx + bw, bh / 2 + wave);
+      g.quadraticCurveTo(bx + bw / 2, bh / 2 + wave * 2, bx, bh / 2 - wave);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.save();
+      if (gg.vx < 0) g.scale(-1, 1); // il testo si legge sempre dritto
+      g.fillStyle = "#e94f37";
+      g.font = `700 ${Math.round(bh * 0.5)}px Fredoka, system-ui, sans-serif`;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(BANNERS[gg.id % BANNERS.length], (gg.vx < 0 ? -1 : 1) * (bx + bw / 2), wave);
+      g.restore();
+    }
+    if (gg.kind === "ufo" && met.has(gg.id) && state === "fly") {
+      // raggio traente
+      g.fillStyle = "rgba(155,255,176,0.25)";
+      g.beginPath();
+      g.moveTo(-w * 0.15, h * 0.2);
+      g.lineTo(w * 0.15, h * 0.2);
+      g.lineTo(w * 0.5, h * 2.5);
+      g.lineTo(-w * 0.5, h * 2.5);
+      g.fill();
+    }
+    g.globalAlpha = gg.kind === "nuvola" ? 0.85 : 1;
+    g.drawImage(spr.img, -w / 2, -h / 2, w, h);
+    g.globalAlpha = 1;
+    g.restore();
+  }
+}
+const INK_COL = "#0d1b2a";
+const BANNERS = ["I PINGUINI NON VOLANO", "PESCE FRESCO AL MOLO", "VAI PINO!", "TRICHECO TOURS", "SALDI DI GHIACCIO"];
+
 // ---------- fine volo ----------
 let shownAt = 0;
 function endRun(quit: boolean) {
   if (state !== "fly" && state !== "ready") return;
   quietFlight();
-  const kmh = Math.round(f.maxV * 3.6 * TIME_SCALE);
+  const kmh = Math.round(f.maxV * 3.6);
   const dist = Math.max(0, Math.round(f.maxX));
   const alt = Math.round(f.maxAlt);
-  const rows: { k: string; v: string; pt: number; rec?: boolean }[] = [
+  const secs = Math.round(flightTime(f) * 10) / 10;
+  const rows: { k: string; v: string; pt: number; rec?: boolean; goal?: boolean }[] = [
     { k: "Distanza", v: `${fmtNum(dist)} m`, pt: dist * PAY.perMeter, rec: dist > save.best },
     { k: "Quota massima", v: `${alt} m`, pt: alt * PAY.perAltitude, rec: alt > save.bestAlt },
     { k: "Velocità massima", v: `${kmh} km/h`, pt: kmh * PAY.perKmh, rec: kmh > save.bestKmh },
+    { k: "Durata del volo", v: `${secs.toFixed(1).replace(".", ",")} s`, pt: secs * PAY.perSecond, rec: secs > save.bestTime },
   ];
+  if (met.size) rows.push({ k: "Incontri nel cielo", v: `${met.size} ${met.size === 1 ? "incontro" : "incontri"}`, pt: met.size * PAY.perGag });
+  const got: Record<StatKey, number> = { dist, alt, kmh, time: secs };
+  if (!quit)
+    for (const gl of GOALS) {
+      const id = goalId(gl);
+      if (save.goals.includes(id) || got[gl.stat] < gl.value) continue;
+      save.goals.push(id);
+      rows.push({ k: `Obiettivo: ${STAT_LABEL[gl.stat].toLowerCase()} ${fmtNum(gl.value)} ${STAT_UNIT[gl.stat]}`, v: "premio", pt: gl.reward, goal: true });
+    }
   let sub = rows.reduce((a, r) => a + r.pt, 0);
   if (quit) sub = Math.round(sub * 0.5);
   const total = Math.round(sub);
@@ -581,6 +823,7 @@ function endRun(quit: boolean) {
   save.best = Math.max(save.best, dist);
   save.bestAlt = Math.max(save.bestAlt, alt);
   save.bestKmh = Math.max(save.bestKmh, kmh);
+  save.bestTime = Math.max(save.bestTime, secs);
   save.playTime += f.t / TIME_SCALE + 10;
   const day = save.run;
   save.run++;
@@ -594,8 +837,8 @@ function endRun(quit: boolean) {
   // pannello
   const record = dist > 0 && rows[0].rec;
   ui.res.innerHTML =
-    `<h2>${quit ? "Volo interrotto" : record ? "Nuovo record!" : pick(OVER_LINES)}</h2><div class="res-day">Volo ${day}${quit ? " · metà pesci" : ""}</div>` +
-    rows.map((r) => `<div class="row${r.rec ? " rec" : ""}"><span>${r.k}<br><small>${r.v}${r.rec ? " · record!" : ""}</small></span><b>${fish(r.pt)}</b></div>`).join("") +
+    `<h2>${quit ? "Volo interrotto" : record ? "Nuovo record!" : pick(OVER_LINES)}</h2><div class="res-day">Fine del giorno ${day}${quit ? " · metà pesci" : ""}</div>` +
+    rows.map((r) => `<div class="row${r.rec ? " rec" : ""}${r.goal ? " goal" : ""}"><span>${r.goal ? "🏆 " : ""}${r.k}${r.goal ? "" : `<br><small>${r.v}${r.rec ? " · record!" : ""}</small>`}</span><b>${fish(r.pt)}</b></div>`).join("") +
     `<div class="row tot"><span>Totale</span><b id="tot">${fish(0)}</b></div>`;
   const els = Array.from(ui.res.querySelectorAll(".row"));
   els.forEach((el, i) =>
@@ -639,9 +882,9 @@ const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 // vittoria: un pannello sopra la stessa neve, niente scene nuove
 function showWin(day: number) {
-  $("win-text").textContent = `Al volo numero ${day} Pino ha superato i ${fmtNum(GOAL)} metri. Il pinguino che non sapeva volare adesso vola davvero.`;
+  $("win-text").textContent = `Al giorno ${day} Pino ha superato i ${fmtNum(GOAL)} metri. Il pinguino che non sapeva volare adesso vola davvero.`;
   const min = Math.max(1, Math.round(save.playTime / 60));
-  $("win-stats").textContent = `${day} voli · circa ${min} minuti · record ${fmtNum(save.best)} m · ${fmtNum(save.bestAlt)} m di quota · ${fmtNum(save.bestKmh)} km/h`;
+  $("win-stats").textContent = `${day} giorni · circa ${min} minuti · record ${fmtNum(save.best)} m · ${fmtNum(save.bestAlt)} m di quota · ${fmtNum(save.bestKmh)} km/h`;
   show("win");
 }
 function afterWin() {
@@ -705,14 +948,16 @@ function updateCam(dt: number) {
   const v = f.phase === "ramp" ? f.vs : Math.hypot(f.vx, f.vy);
   const alt = Math.max(0, f.y - ground(f.x));
   // inquadra sempre anche il terreno (fino a una certa quota): si vedono case e monumenti
-  const vh = Math.min(560, Math.max(24 + v * 0.6, alt * 1.7 + 18));
+  const vh = Math.min(700, Math.max(26 + v * 0.5, alt * 1.6 + 20));
   const tk = Math.min(W * 0.85, H) / vh;
   cam.k = lerp(cam.k, tk, Math.min(1, dt * 2));
   const viewW = W / cam.k;
   const viewH = H / cam.k;
   const tx = f.x + Math.max(-viewW * 0.1, Math.min(viewW * 0.22, f.vx * 0.35));
   const gy = ground(tx);
-  const ty = f.y - gy < viewH * 0.75 ? Math.max(gy + viewH * 0.36, f.y - viewH * 0.2) : f.y - viewH * 0.3;
+  // in alto la camera guarda dove si va: salendo veloce Pino sta sotto il centro, scendendo sopra
+  const lead = Math.max(-viewH * 0.28, Math.min(viewH * 0.28, f.vy * 0.45));
+  const ty = f.y - gy < viewH * 0.75 ? Math.max(gy + viewH * 0.36, f.y - viewH * 0.2 + Math.max(0, lead)) : f.y + lead;
   cam.x = lerp(cam.x, tx, Math.min(1, dt * 8));
   cam.y = lerp(cam.y, ty, Math.min(1, dt * 5));
 }
@@ -727,6 +972,7 @@ function draw() {
   drawHills(view);
   drawGround(view);
   drawSpires(view, spires);
+  drawGags(view);
   drawMarkers(view, save.best);
   drawRecordFlag(view, save.best);
   if (state !== "title") {
@@ -767,7 +1013,7 @@ function drawPlayer(v: View) {
   g.rotate(-th);
   g.scale(s / RIDER_UNIT, s / RIDER_UNIT);
   const speed = f.phase === "ramp" ? f.vs : Math.hypot(f.vx, f.vy);
-  drawRider(g, {
+  (spritesReady() ? drawSpriteRider : drawRider)(g, {
     t: clock,
     wind: Math.min(1, speed / 40),
     boost: f.boosting,
@@ -801,7 +1047,7 @@ function drawTitleRider() {
   g.translate(x, y);
   g.rotate(-0.12 + Math.sin(clock * 1.4) * 0.05);
   g.scale(s / RIDER_UNIT, s / RIDER_UNIT);
-  drawRider(g, { t: clock, wind: 0.7, boost: false, sled: 3, wing: titleWing(), rocket: 2, flying: true, blink: Math.sin(clock * 1.3) > 0.985 });
+  (spritesReady() ? drawSpriteRider : drawRider)(g, { t: clock, wind: 0.7, boost: false, sled: 3, wing: titleWing(), rocket: 2, flying: true, blink: Math.sin(clock * 1.3) > 0.985 });
   g.restore();
 }
 
@@ -904,7 +1150,8 @@ function drawHud(v: View) {
   label(g, `${fmtNum(dist)} m`, pad, pad + big, big, "#f4f9fc", "left");
   const v2 = f.phase === "ramp" ? f.vs : Math.hypot(f.vx, f.vy);
   const alt = Math.max(0, f.y - ground(f.x));
-  label(g, `quota ${Math.round(alt)} m · ${Math.round(v2 * 3.6 * TIME_SCALE)} km/h`, pad, pad + big + 22, small ? 14 : 16, "#bfe8ff", "left");
+  const tsec = flightTime(f);
+  label(g, `quota ${Math.round(alt)} m · ${Math.round(v2 * 3.6)} km/h · ${tsec.toFixed(1).replace(".", ",")} s`, pad, pad + big + 22, small ? 14 : 16, "#bfe8ff", "left");
 
   // percorso fino al traguardo finale
   const top = Math.max(GOAL, save.best);
@@ -971,13 +1218,13 @@ function drawHud(v: View) {
     label(g, isTouch ? "Tocca per partire!" : "Spazio per partire!", W / 2, H * 0.3, 30 * pulse, "#f4f9fc");
     label(
       g,
-      isTouch ? "▲▼ inclinati · RAZZO spinta" : "▲▼ inclinati · Spazio razzi",
+      isTouch ? "▲▼ inclinati · RAZZO spinta" : "◀▶ o ▲▼ ruotano Pino · Spazio razzi",
       W / 2,
       H * 0.3 + 32,
       small ? 13 : 17,
       "#bfe8ff",
     );
-    label(g, `Volo ${save.run}`, W / 2, H * 0.3 - 44, 20, "#ffd166");
+    label(g, `Giorno ${save.run}`, W / 2, H * 0.3 - 44, 20, "#ffd166");
     const goal = nextTarget(save.best);
     if (goal) label(g, `Prossimo traguardo: ${fmtNum(goal)} m`, W / 2, H * 0.3 + 60, small ? 14 : 18, "#ffd166");
   }
@@ -1010,8 +1257,14 @@ function frame(t: number) {
   requestAnimationFrame(frame);
 }
 
+buildTabs();
 show("title");
 music("title");
+void loadArt().then(() => {
+  buildTabs();
+  if (state === "shop") renderShop();
+  if (state === "story") renderStory();
+});
 if (location.hostname === "localhost")
   Object.assign(window, {
     __game: () => ({ state, f, save, cam, keys: [...keys], paused }),

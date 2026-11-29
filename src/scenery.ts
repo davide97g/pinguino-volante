@@ -24,13 +24,24 @@ const CLOUDS = (() => {
 })();
 export function drawSky(v: View, alt: number) {
   const { g, W, H } = v;
-  const up = Math.min(1, Math.max(0, alt / 450));
+  // salendo il cielo diventa blu notte e spuntano le stelle
+  const up = Math.min(1, Math.max(0, alt / 3000));
   const sky = g.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, mix("#6cb8ec", "#3d8fd1", up));
-  sky.addColorStop(0.6, "#b8e2f7");
-  sky.addColorStop(1, "#eaf6fb");
+  sky.addColorStop(0, mix("#6cb8ec", "#101a4a", up));
+  sky.addColorStop(0.6, mix("#b8e2f7", "#3b5aa8", up));
+  sky.addColorStop(1, mix("#eaf6fb", "#8fb6e6", up * 0.8));
   g.fillStyle = sky;
   g.fillRect(0, 0, W, H);
+  if (alt > 1200) {
+    g.fillStyle = `rgba(255,255,255,${Math.min(0.9, (alt - 1200) / 1500)})`;
+    const r = rng(9);
+    for (let i = 0; i < 90; i++) {
+      const x = (((r() * W * 2 - v.cx * 0.05) % W) + W) % W;
+      const y = (((r() * H * 2 + v.cy * 0.05) % H) + H) % H;
+      const s = 1 + r() * 1.6;
+      g.fillRect(x, y, s, s);
+    }
+  }
   // sole basso del giorno polare
   const mx = W * 0.78 - ((v.cx * 0.02) % 40);
   const my = H * 0.16;

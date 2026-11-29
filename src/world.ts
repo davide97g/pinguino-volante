@@ -11,19 +11,10 @@ export function rng(seed: number) {
   };
 }
 
-const smooth = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-
-// Si scende dal monte verso il mare: pendio ripido all'inizio, poi dune di neve sempre più basse.
+// La banchisa: piatta come un tavolo, come nei vecchi giochi di lancio. Lo scivolo sta su un dirupo a x < 0.
 export function ground(x: number): number {
-  if (x < 0) return 0;
-  const descent = 150 * (Math.exp(-x / 650) - 1) - x * 0.004;
-  const amp = smooth(60, 400, x) * (1 - 0.6 * smooth(3200, 4200, x));
-  const dunes = amp * (9 * Math.sin(x / 61 + 0.4) + 3.5 * Math.sin(x / 23 + 2) + 16 * Math.sin(x / 260 + 1.3));
-  // una gobba di ghiacciaio a metà strada
-  return descent + dunes + 45 * Math.exp(-(((x - 2050) / 220) ** 2));
+  void x;
+  return 0;
 }
 export const slope = (x: number) => (ground(x + 0.25) - ground(x - 0.25)) / 0.5;
 
