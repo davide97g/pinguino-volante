@@ -1,8 +1,10 @@
-// Fisica del pinguino: scivolo (perlina su una curva), volo (planata con stallo), atterraggio, foche, acqua e scivolata.
+// Fisica del pinguino: scivolo (perlina su una curva), volo (planata con stallo), atterraggio e scivolata.
 // Niente rendering qui: lo usa anche tools/tune.ts per bilanciare il gioco.
 import {
-  BOOST_FUEL,
   BOOST_THRUST,
+  fuelOf,
+  SLED_DRAG,
+  SLED_FRICTION,
   WING_DRAG,
   WING_LIFT,
   WING_PITCH,
@@ -12,7 +14,7 @@ import {
   RAMP_EXIT,
   type Levels,
 } from "./config";
-import { ground, isIce, isWater, SEAL_H, SEAL_W, slope, type Seal } from "./world";
+import { ground, slope } from "./world";
 
 export type Ramp = { pts: { x: number; y: number; s: number }[]; len: number; lipY: number; topX: number; topY: number };
 
@@ -72,9 +74,7 @@ export type Flyer = {
   bounces: number;
   stall: boolean;
   lastImpact: number; // velocità normale all'ultimo impatto (per gli effetti)
-  impactKind: "" | "bounce" | "slide" | "crash" | "seal" | "skip" | "splash";
-  sealsHit: number[]; // indici delle foche già usate in questo volo
-  lastSeal: number;
+  impactKind: "" | "bounce" | "slide" | "crash";
   aoa: number;
 };
 
@@ -91,7 +91,7 @@ export function newFlyer(lv: Levels, ramp: Ramp): Flyer {
     th: p.ang,
     s: 0,
     vs: 0.5,
-    fuel: BOOST_FUEL[lv.razzi],
+    fuel: fuelOf(lv),
     boosting: false,
     t: 0,
     air: 0,
@@ -104,15 +104,13 @@ export function newFlyer(lv: Levels, ramp: Ramp): Flyer {
     lastImpact: 0,
     impactKind: "",
     aoa: 0,
-    sealsHit: [],
-    lastSeal: -1,
   };
 }
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const STALL = 0.42;
 
-export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number, lift = 0, seals: Seal[] = []) {
+export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number) {
   f.impactKind = "";
   if (f.phase === "stop") return;
   f.t += dt;
@@ -122,7 +120,7 @@ export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number, l
 
   if (f.phase === "ramp") {
     const p = rampAt(ramp, f.s);
-    const acc = -G * Math.sin(p.ang) - 0.04 * G * Math.cos(p.ang) - 0.002 * f.vs * f.vs + (f.boosting ? thrust : 0);
+    const acc = -G * Math.sin(p.ang) - SLED_FRICTION[lv.slitta] * G * Math.cos(p.ang) - 0.002 * SLED_DRAG[lv.slitta] * f.vs * f.vs + (f.boosting ? thrust : 0);
     f.vs = Math.max(0.5, f.vs + acc * dt);
     f.s += f.vs * dt;
     const q = rampAt(ramp, Math.min(f.s, ramp.len));
@@ -153,9 +151,9 @@ export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number, l
     if (Math.abs(turn) > abs) turn = a;
     phi += turn;
     // resistenza: base + indotta (più angolo = più freno)
-    v -= (WING_DRAG[lv.ali] * v * v + 0.25 * a * a * v) * dt;
+    v -= (WING_DRAG[lv.ali] * SLED_DRAG[lv.slitta] * v * v + 0.25 * a * a * v) * dt;
     f.vx = Math.cos(phi) * v;
-    f.vy = Math.sin(phi) * v - G * dt + lift * dt;
+    f.vy = Math.sin(phi) * v - G * dt;
     if (f.boosting) {
       f.vx += Math.cos(f.th) * thrust * dt;
       f.vy += Math.sin(f.th) * thrust * dt;
@@ -166,15 +164,13 @@ export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number, l
     f.y += f.vy * dt;
     const gy = ground(f.x);
     f.maxAlt = Math.max(f.maxAlt, f.y - gy);
-    if (f.vy < 0 && f.y - gy < SEAL_H + 0.4) sealBounce(f, seals, false);
-    if (f.y <= gy && f.phase === "air") touchdown(f, gy);
+    if (f.y <= gy) touchdown(f, gy);
   } else if (f.phase === "ground") {
     const sl = Math.atan(slope(f.x));
     let vt = f.vx * Math.cos(sl) + f.vy * Math.sin(sl);
-    const wet = isWater(f.x);
-    const mu = isIce(f.x) ? 0.03 : wet ? 0 : 0.45;
-    // la neve fresca frena tanto, il ghiaccio no, in acqua si nuota piano
-    const plow = isIce(f.x) ? 0.02 : wet ? 0.5 : 0.22;
+    // la neve fresca frena; una slitta migliore un po' meno
+    const mu = 0.3 + SLED_FRICTION[lv.slitta] * 2.5;
+    const plow = 0.2;
     vt += (-G * Math.sin(sl) - Math.sign(vt) * mu * G * Math.cos(sl) - plow * vt) * dt;
     if (f.boosting) vt += thrust * 0.6 * dt;
     f.vx = vt * Math.cos(sl);
@@ -182,12 +178,8 @@ export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number, l
     f.x += f.vx * dt;
     f.y = ground(f.x);
     f.th += (sl - f.th) * Math.min(1, dt * 10);
-    // scivolando contro una foca si salta
-    if (vt > 3) sealBounce(f, seals, true);
-    // pigiando su si torna in aria se si va abbastanza veloci (dall'acqua: il tuffo all'insù)
-    if (f.phase !== "ground") {
-      /* già in aria, dalla foca */
-    } else if (inp.pitch > 0 && vt > 14) {
+    // pigiando su si torna in aria se si va abbastanza veloci
+    if (inp.pitch > 0 && vt > 14) {
       f.phase = "air";
       f.vy += 3;
       f.th = sl + 0.25;
@@ -212,18 +204,7 @@ function touchdown(f: Flyer, gy: number) {
   f.y = gy;
   const nose = wrap(f.th - sl);
   f.lastImpact = -vn;
-  if (isWater(f.x)) {
-    // sull'acqua: veloce e piatto si rimbalza come un sasso, altrimenti splash
-    if (vt > 16 && nose > -0.5 && vn > -26) {
-      vt *= 0.9;
-      vn = Math.max(3, -vn * 0.5);
-      f.impactKind = "skip";
-    } else {
-      vt *= 0.6;
-      vn = 0;
-      f.impactKind = "splash";
-    }
-  } else if (vn < -22 || nose < -0.9) {
+  if (vn < -22 || nose < -0.9) {
     // panciata nella neve
     vt *= 0.45;
     vn = -vn * 0.25;
@@ -245,24 +226,4 @@ function touchdown(f: Flyer, gy: number) {
     f.vx = vt * tx;
     f.vy = vt * ty;
   } else f.y = gy + 0.05;
-}
-
-// foca: un materasso a molla. Una volta per foca per volo.
-function sealBounce(f: Flyer, seals: Seal[], sliding: boolean) {
-  for (let i = 0; i < seals.length; i++) {
-    const s = seals[i];
-    if (Math.abs(f.x - s.x) > SEAL_W || f.sealsHit.includes(i)) continue;
-    if (f.y - s.y > SEAL_H + 0.4) continue;
-    f.sealsHit.push(i);
-    f.lastSeal = i;
-    f.impactKind = "seal";
-    f.phase = "air";
-    f.y = Math.max(f.y, s.y + SEAL_H);
-    const v = Math.hypot(f.vx, f.vy);
-    f.vx = Math.max(f.vx, 0) * 1.04 + 1;
-    f.vy = sliding ? 7 + v * 0.25 : Math.max(-f.vy * 0.9, 9);
-    f.th = Math.max(f.th, 0.2);
-    f.stopT = 0;
-    return;
-  }
 }

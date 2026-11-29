@@ -1,5 +1,5 @@
 // Pino, il pinguino che vuole volare: seduto sullo slittino, berretto a righe e occhialoni da aviatore.
-// Le ali e il razzo cambiano con i potenziamenti. Disegnato nel codice (vettoriale).
+// Slitta, ali e razzo cambiano con i potenziamenti. Disegnato nel codice (vettoriale).
 // Guarda a destra (x avanti, y in giù). Unità: 40 = 1 metro. Il centro è il sedile dello slittino.
 
 export const RIDER_UNIT = 40;
@@ -10,7 +10,7 @@ export type Pose = {
   t: number;
   wind: number; // 0..1
   boost: boolean;
-  buckets: number; // secchielli di krill rimasti
+  sled: number; // livello della slitta (0..5)
   wing: number; // livello delle ali (0..5)
   rocket: number; // livello dei razzi (0..5)
   flying?: boolean;
@@ -235,22 +235,9 @@ export function drawRider(g: CanvasRenderingContext2D, p: Pose) {
     }
   }
 
-  // --- secchielli di krill legati dietro allo slittino
-  for (let i = 0; i < Math.min(p.buckets, 4); i++) {
-    const bx = -30 + (i % 2) * 9;
-    const by = 4 - Math.floor(i / 2) * 9;
-    g.beginPath();
-    g.moveTo(bx - 4, by - 4);
-    g.lineTo(bx + 4, by - 4);
-    g.lineTo(bx + 3, by + 4);
-    g.lineTo(bx - 3, by + 4);
-    g.closePath();
-    sf(g, "#5bc0eb", 1.3);
-    g.fillStyle = "#ff7b6b";
-    g.fillRect(bx - 3.4, by - 5.5, 6.8, 2);
-  }
-
-  // --- slittino di legno rosso
+  // --- slitta: dal vassoio di latta alla slitta cometa
+  const SLED = ["#9aa5b5", "#b5793d", "#d1495b", "#2a6f97", "#5bc0eb", "#ffd166"];
+  const sl = Math.max(0, Math.min(5, p.sled));
   g.beginPath();
   g.moveTo(-34, 30);
   g.lineTo(28, 30);
@@ -258,7 +245,7 @@ export function drawRider(g: CanvasRenderingContext2D, p: Pose) {
   g.strokeStyle = INK;
   g.lineWidth = 5;
   g.stroke();
-  g.strokeStyle = "#9fb3c8";
+  g.strokeStyle = sl >= 3 ? "#e6eef5" : "#9fb3c8";
   g.lineWidth = 2.6;
   g.stroke();
   g.strokeStyle = INK;
@@ -270,10 +257,27 @@ export function drawRider(g: CanvasRenderingContext2D, p: Pose) {
   }
   g.stroke();
   g.beginPath();
-  g.roundRect(-36, 12, 66, 7, 3);
-  sf(g, "#d1495b", 2);
+  if (sl >= 2) {
+    // carena affusolata: il muso fende l'aria
+    g.moveTo(-38, 19);
+    g.lineTo(-36, 11);
+    g.lineTo(18, 9);
+    g.quadraticCurveTo(38 + sl * 2, 11, 40 + sl * 2, 17);
+    g.lineTo(28, 19);
+    g.closePath();
+  } else g.roundRect(-36, 12, 66, 7, 3);
+  sf(g, SLED[sl], 2);
   g.fillStyle = "rgba(255,255,255,0.35)";
-  g.fillRect(-32, 13.5, 58, 1.6);
+  g.fillRect(-32, 13.5, 50, 1.6);
+  if (sl === 5) {
+    // scia di stelline della slitta cometa
+    g.fillStyle = "#fff3b0";
+    for (let i = 0; i < 3; i++) {
+      g.beginPath();
+      g.arc(-42 - i * 7, 16 + Math.sin(p.t * 10 + i) * 2, 1.6 - i * 0.4, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
 
   // --- piedi arancioni puntati avanti
   g.beginPath();

@@ -3,9 +3,9 @@
 
 export const G = 9.8;
 export const TIME_SCALE = 2.2; // il gioco gira più veloce del tempo reale: run brevi, velocità vere
-export const GOAL = 5000; // la Montagna dell'Aurora
+export const GOAL = 6000; // il traguardo finale: si vola fin qui
 
-export type UpKey = "rampa" | "ali" | "razzi" | "krill" | "sasso";
+export type UpKey = "rampa" | "slitta" | "ali" | "razzi" | "carburante";
 
 export type Level = { name: string; desc: string; cost: number };
 export type Upgrade = { key: UpKey; title: string; levels: Level[] };
@@ -21,6 +21,18 @@ export const UPGRADES: Upgrade[] = [
       { name: "Trampolino del ghiacciaio", desc: "Si sente il vento già in cima.", cost: 450 },
       { name: "Parete dell'iceberg", desc: "Giù a capofitto da un iceberg intero.", cost: 1100 },
       { name: "Cima del Monte Brrr", desc: "Più in alto ci sono solo le nuvole.", cost: 2400 },
+    ],
+  },
+  {
+    key: "slitta",
+    title: "Slitta",
+    levels: [
+      { name: "Vassoio di latta", desc: "Gratta sul ghiaccio e frena nel vento.", cost: 0 },
+      { name: "Slittino di legno", desc: "Pattini incerati. Scivola meglio.", cost: 45 },
+      { name: "Bob a goccia", desc: "Muso affusolato, meno attrito d'aria.", cost: 180 },
+      { name: "Slitta da corsa", desc: "Pattini d'acciaio lucidati a specchio.", cost: 480 },
+      { name: "Siluro artico", desc: "Carenato come un pesce. Fende il vento.", cost: 1150 },
+      { name: "Slitta cometa", desc: "Leggera come un fiocco, veloce come un lampo.", cost: 2500 },
     ],
   },
   {
@@ -40,35 +52,23 @@ export const UPGRADES: Upgrade[] = [
     title: "Razzi",
     levels: [
       { name: "Niente razzi", desc: "Si vola solo di planata.", cost: 0 },
-      { name: "Bottiglia frizzante", desc: "Agitata bene: una spinta breve.", cost: 70 },
+      { name: "Bottiglia frizzante", desc: "Agitata bene: una spinta gentile.", cost: 70 },
       { name: "Razzetto di latta", desc: "Fischia, fuma, spinge.", cost: 240 },
-      { name: "Doppio razzo", desc: "Uno per lato, spinta lunga.", cost: 600 },
-      { name: "Motore a getto", desc: "Rubato a un gatto delle nevi.", cost: 1400 },
-      { name: "Razzo polare", desc: "Fino all'aurora e oltre.", cost: 2900 },
+      { name: "Doppio razzo", desc: "Uno per lato, spinta doppia.", cost: 600 },
+      { name: "Motore a getto", desc: "Ruggisce come una tempesta.", cost: 1400 },
+      { name: "Razzo polare", desc: "Una spinta che non finisce più.", cost: 2900 },
     ],
   },
   {
-    key: "krill",
-    title: "Secchielli",
+    key: "carburante",
+    title: "Carburante",
     levels: [
-      { name: "Nessun secchiello", desc: "Compra secchielli di krill per i pulcini.", cost: 0 },
-      { name: "2 secchielli", desc: "Lanciali nei nidi sugli igloo: dentro = pesci a palate.", cost: 30 },
-      { name: "3 secchielli", desc: "Un pulcino affamato in più.", cost: 110 },
-      { name: "4 secchielli", desc: "Krill fresco di giornata.", cost: 300 },
-      { name: "6 secchielli", desc: "Mezza colonia sfamata.", cost: 650 },
-      { name: "8 secchielli", desc: "Pulcini sazi fino a primavera.", cost: 1300 },
-    ],
-  },
-  {
-    key: "sasso",
-    title: "Portafortuna",
-    levels: [
-      { name: "Pinne vuote", desc: "Nessun potere, solo freddo.", cost: 0 },
-      { name: "Sassolino liscio", desc: "Attira i pesci vicini. +10% pesci.", cost: 60 },
-      { name: "Ciottolo lucido", desc: "Calamita più forte. +20% pesci.", cost: 220 },
-      { name: "Sasso a cuore", desc: "Pesci da lontano. +30% pesci.", cost: 520 },
-      { name: "Geode di ghiaccio", desc: "Attira tutto. +45% pesci.", cost: 1150 },
-      { name: "La pietra del nonno", desc: "Ha visto l'aurora. +60% pesci.", cost: 2200 },
+      { name: "Un goccio", desc: "Basta per un colpo di tosse del razzo.", cost: 0 },
+      { name: "Borraccia", desc: "Un po' di spinta in più.", cost: 60 },
+      { name: "Tanica", desc: "Il razzo resta acceso più a lungo.", cost: 220 },
+      { name: "Bidone", desc: "Pesante, ma dura tanto.", cost: 540 },
+      { name: "Serbatoio", desc: "Spinta per mezzo volo.", cost: 1250 },
+      { name: "Serbatoio polare", desc: "Si spegne quando lo dici tu.", cost: 2700 },
     ],
   },
 ];
@@ -78,54 +78,25 @@ export type Levels = Record<UpKey, number>;
 // statistiche per livello
 export const RAMP_DROP = [9, 15, 23, 36, 52, 72]; // dislivello dello scivolo (m)
 export const RAMP_EXIT = [8, 10, 12, 14, 16, 18]; // angolo di uscita (gradi)
+export const SLED_FRICTION = [0.06, 0.045, 0.035, 0.025, 0.017, 0.01]; // attrito sullo scivolo e a terra
+export const SLED_DRAG = [1.25, 1.1, 0.95, 0.82, 0.7, 0.58]; // moltiplicatore della resistenza dell'aria
 export const WING_LIFT = [0.024, 0.029, 0.034, 0.039, 0.045, 0.052]; // rotazione della velocità per m/s
 export const WING_DRAG = [0.0028, 0.0021, 0.00155, 0.00115, 0.0008, 0.00055]; // resistenza base
 export const WING_PITCH = [1.7, 1.85, 2.0, 2.15, 2.3, 2.5]; // rad/s
 export const BOOST_THRUST = [0, 9, 11, 13, 16, 20]; // m/s²
-export const BOOST_FUEL = [0, 0.9, 1.3, 1.8, 2.4, 3.2]; // secondi
-export const BUCKETS = [0, 2, 3, 4, 6, 8];
-export const MAGNET = [0, 3, 5, 8, 11, 15]; // raggio (m)
-export const BONUS = [0, 0.1, 0.2, 0.3, 0.45, 0.6];
+export const BOOST_FUEL = [0.5, 0.9, 1.3, 1.8, 2.4, 3.2]; // secondi
+export const fuelOf = (lv: { razzi: number; carburante: number }) => (lv.razzi > 0 ? BOOST_FUEL[lv.carburante] : 0);
 
-// guadagni (pesci)
+// guadagni (pesci) a fine volo: distanza, quota massima, velocità massima
 export const PAY = {
-  perMeter: 0.22,
-  perAltitude: 0.45, // per metro di quota massima sopra il terreno
-  perKmh: 0.18, // per km/h di velocità massima
-  perSecond: 1.2, // per secondo in aria
-  fish: 2, // pesciolino preso al volo
-  nest: 30, // krill nel nido
-  igloo: 8, // krill sull'igloo
-  seal: 6, // rimbalzo su una foca
+  perMeter: 0.3,
+  perAltitude: 0.6, // per metro di quota massima sopra il terreno
+  perKmh: 0.25, // per km/h di velocità massima
 };
 
-// tappe del viaggio: bonus la prima volta che le superi
-export type Milestone = { x: number; name: string; bonus: number };
-export const MILESTONES: Milestone[] = [
-  { x: 150, name: "Le foche pigre", bonus: 15 },
-  { x: 400, name: "Il pupazzo di ghiaccio", bonus: 30 },
-  { x: 800, name: "La stazione meteo", bonus: 60 },
-  { x: 1300, name: "Il lago gelato", bonus: 100 },
-  { x: 2000, name: "Il ghiacciaio", bonus: 150 },
-  { x: 2800, name: "L'arco di ghiaccio", bonus: 220 },
-  { x: 3600, name: "La baia delle balene", bonus: 300 },
-  { x: 4300, name: "Il faro dei ghiacci", bonus: 400 },
-  { x: GOAL, name: "La Montagna dell'Aurora", bonus: 0 },
-];
-
-// calendario: ogni volo è un giorno; l'aurora si accende la notte del giorno 31
-export const DEADLINE = 31;
-export function dateOf(run: number): string {
-  return `giorno ${run}`;
-}
-export function dayLabel(run: number): string {
-  return `Giorno ${run}`;
-}
-
-// obiettivo del giorno: la prossima tappa oltre il record
-export function dailyGoal(best: number): Milestone | undefined {
-  return MILESTONES.find((m) => m.x > best);
-}
+// traguardi di distanza: l'ultimo chiude il gioco
+export const TARGETS = [100, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000, GOAL];
+export const nextTarget = (best: number) => TARGETS.find((t) => t > best);
 
 export function fish(pt: number): string {
   return `${String(Math.round(pt)).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} 🐟`;

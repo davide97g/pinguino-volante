@@ -164,49 +164,6 @@ export const sfx = {
     noise(sfxBus, t, 0.4, 0.2, "highpass", 5000);
     tone(sfxBus, "sine", 900, 200, t, 0.3, 0.06);
   },
-  coin(n: number) {
-    const t = now();
-    const b = 83 + (n % 5);
-    tone(sfxBus, "square", hz(b), hz(b), t, 0.05, 0.06);
-    tone(sfxBus, "square", hz(b + 5), hz(b + 5), t + 0.05, 0.12, 0.06);
-  },
-  star() {
-    const t = now();
-    [0, 4, 7, 11, 14].forEach((s, i) => tone(sfxBus, "triangle", hz(72 + s), hz(72 + s), t + i * 0.035, 0.18, 0.12));
-  },
-  skua() {
-    // lo strillo dello skua: sega dentata che cala, due volte
-    const t = now();
-    for (const k of [0, 0.14]) {
-      tone(sfxBus, "sawtooth", 700, 380, t + k, 0.12, 0.14);
-      noise(sfxBus, t + k, 0.1, 0.15, "bandpass", 1300, 3);
-    }
-    noise(sfxBus, t, 0.25, 0.2, "highpass", 2500); // piume
-  },
-  drop() {
-    const t = now();
-    tone(sfxBus, "sine", 800, 300, t, 0.25, 0.12);
-    noise(sfxBus, t, 0.2, 0.15, "bandpass", 1500, 2);
-  },
-  nest() {
-    // centro! campanelle e il pulcino contento
-    const t = now();
-    [0, 4, 7, 12, 16].forEach((s, i) => {
-      tone(sfxBus, "sine", hz(84 + s), hz(84 + s), t + i * 0.06, 0.6, 0.12);
-      tone(sfxBus, "sine", hz(96 + s), hz(96 + s), t + i * 0.06, 0.3, 0.04);
-    });
-    noise(sfxBus, t, 0.15, 0.2, "lowpass", 600); // tonfo nel nido
-    tone(sfxBus, "sine", hz(93), hz(98), t + 0.3, 0.08, 0.06);
-    tone(sfxBus, "sine", hz(95), hz(100), t + 0.42, 0.08, 0.06);
-  },
-  roof() {
-    const t = now();
-    noise(sfxBus, t, 0.12, 0.3, "lowpass", 900);
-    tone(sfxBus, "triangle", hz(76), hz(76), t + 0.05, 0.15, 0.1);
-  },
-  miss() {
-    noise(sfxBus, now(), 0.15, 0.2, "lowpass", 500);
-  },
   bounce(power: number) {
     const t = now();
     const v = Math.min(1, power / 20);
@@ -246,32 +203,7 @@ export const sfx = {
     });
     for (let i = 0; i < 8; i++) noise(sfxBus, t + 1.3 + i * 0.18, 0.4, 0.3, "lowpass", 800 + Math.random() * 1200);
   },
-  sparkle() {
-    // scintilla dell'aurora: arpeggio cristallino che sale
-    const t = now();
-    const base = 79 + Math.floor(Math.random() * 3) * 2;
-    [0, 4, 7, 11, 14].forEach((s, i) => tone(sfxBus, "sine", hz(base + s), hz(base + s), t + i * 0.05, 0.7, 0.05));
-    noise(sfxBus, t, 0.5, 0.06, "highpass", 7000);
-  },
-  seal() {
-    // la foca fa da molla: "boing" e un muggito sorpreso
-    const t = now();
-    tone(sfxBus, "sine", 140, 520, t, 0.22, 0.35);
-    tone(sfxBus, "triangle", 260, 360, t + 0.02, 0.18, 0.1);
-    tone(sfxBus, "sawtooth", 180, 150, t + 0.12, 0.2, 0.05);
-  },
-  skip() {
-    // sasso sull'acqua
-    const t = now();
-    noise(sfxBus, t, 0.12, 0.35, "bandpass", 1800, 1.5);
-    tone(sfxBus, "sine", 900, 1400, t, 0.08, 0.08);
-  },
-  splash() {
-    const t = now();
-    noise(sfxBus, t, 0.6, 0.5, "lowpass", 1400);
-    noise(sfxBus, t + 0.05, 0.4, 0.25, "bandpass", 3000, 1);
-    tone(sfxBus, "sine", 300, 80, t, 0.3, 0.25);
-  },
+
 };
 
 // ---------- musica ----------

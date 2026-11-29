@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>Pinguino Volante</title>
-    <meta name="description" content="Pino è un pinguino che sogna di volare: giù dallo scivolo di ghiaccio, plana sulla banchisa, rimbalza sulle foche e arriva fino all'aurora." />
+    <meta name="description" content="Pino è un pinguino che sogna di volare: giù dallo scivolo di ghiaccio, plana sulla banchisa e vola sempre più lontano." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lilita+One&display=swap" rel="stylesheet" />
@@ -199,9 +199,7 @@
       #t-down { left: var(--pad); }
       #t-boost { right: var(--pad); width: 92px !important; height: 92px !important; font-size: 15px !important; background: rgba(255, 140, 66, 0.92) !important; color: var(--ink); }
       #t-boost.on { background: var(--gold) !important; color: var(--ink); }
-      #t-drop { right: calc(var(--pad) + 104px); font-size: 14px !important; }
-      #t-boost[hidden] + #t-drop { right: var(--pad); }
-      #t-drop:disabled, #t-boost:disabled { opacity: 0.35; }
+      #t-boost:disabled { opacity: 0.35; }
     </style>
   </head>
   <body>
@@ -214,14 +212,14 @@
 
     <div id="title" class="screen">
       <h1 class="logo"><span class="a">Pinguino</span><span class="b">Volante</span></h1>
-      <p class="tag">Pino non sa volare. Ancora. Destinazione: l'aurora.</p>
+      <p class="tag">Pino non sa volare. Ancora.</p>
       <div class="spacer"></div>
       <div class="cta">
         <form id="nick" class="nick" autocomplete="off">
           <input id="nick-input" maxlength="16" placeholder="il tuo nick (facoltativo)" enterkeyhint="go" spellcheck="false" aria-label="Nick" />
           <button id="play" class="big" type="submit">GIOCA</button>
         </form>
-        <p class="hint" id="title-hint">Frecce ▲▼ per inclinarti · Spazio per i razzi · X per lanciare il krill</p>
+        <p class="hint" id="title-hint">Frecce ▲▼ per inclinarti · Spazio per i razzi</p>
         <p class="small">Il nick lo vede solo Davide, la classifica pubblica è anonima.</p>
         <button id="reset" class="link" type="button" hidden>Ricomincia da capo</button>
       </div>
@@ -235,13 +233,13 @@
       <div class="shop-head">
         <div>
           <h2>L'officina di Pino</h2>
-          <div class="date" id="date">Giorno 1</div>
+          <div class="date" id="date">Volo 1</div>
         </div>
         <div class="money" id="money">0 🐟</div>
       </div>
       <div class="panel route">
         <div class="route-txt"><span id="route-best">Record: 0 m</span><span id="route-next">Prossima tappa</span></div>
-        <div class="route-bar" id="route-bar"><div class="route-fill" id="route-fill"></div><span class="route-goal">🌌</span></div>
+        <div class="route-bar" id="route-bar"><div class="route-fill" id="route-fill"></div><span class="route-goal">🏁</span></div>
       </div>
       <div class="cards" id="cards"></div>
       <div class="shop-go">
@@ -262,7 +260,7 @@
 
     <div id="win" class="screen" hidden>
       <div class="panel">
-        <h2>Hai toccato l'aurora!</h2>
+        <h2>Pino vola!</h2>
         <p id="win-text"></p>
         <p id="win-stats" class="small"></p>
       </div>
@@ -279,7 +277,6 @@
       <button id="t-up" type="button" aria-label="Su">▲</button>
       <button id="t-down" type="button" aria-label="Giù">▼</button>
       <button id="t-boost" type="button" aria-label="Razzo">RAZZO</button>
-      <button id="t-drop" type="button" aria-label="Krill">KRILL</button>
     </div>
 
     <script type="module" src="./main.js"></script>
