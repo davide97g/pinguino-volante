@@ -14,13 +14,14 @@ until curl -s -o /dev/null localhost:5196/; do sleep 0.5; done
 URL=http://localhost:5196/
 
 # salvataggio a metà partita: razzi, slitta da corsa e deltaplano
-MID='{"money":1450,"lv":{"rampa":4,"slitta":3,"ali":4,"razzi":3,"carburante":3},"run":14,"best":1840,"bestAlt":150,"bestKmh":480,"won":false,"wonRun":0,"playTime":600}'
-# fine partita: tutto al massimo, il volo lungo
-END='{"money":300,"lv":{"rampa":5,"slitta":5,"ali":5,"razzi":5,"carburante":5},"run":25,"best":5900,"bestAlt":300,"bestKmh":680,"won":false,"wonRun":0,"playTime":1300}'
-# pilota automatico: tiene l'assetto, usa i razzi finché ci sono
-AUTO='(() => { const held = {}; const key = (k, on) => { if (!!held[k] === on) return; held[k] = on; window.dispatchEvent(new KeyboardEvent(on ? "keydown" : "keyup", { key: k })); };
-  setInterval(() => { const { f, state } = __game(); if (state !== "fly") return; const t = f.fuel > 0 ? 0.45 : 0.03;
-  key("ArrowUp", f.th < t - 0.04); key("ArrowDown", f.th > t + 0.04); key(" ", f.fuel > 0); }, 30); return 1; })()'
+MID='{"money":2600,"lv":{"rampa":3,"slitta":3,"ali":4,"razzi":3,"carburante":3},"run":14,"best":1840,"bestAlt":150,"bestKmh":480,"bestTime":40,"goals":["dist:100","dist:250","dist:500","dist:750","dist:1000","dist:1500","alt:10","alt:25","alt:50","alt:100","kmh:80","kmh:120","kmh:160","kmh:200","time:8","time:15","time:25"],"won":false,"wonRun":0,"playTime":600}'
+# fine partita: tutto al massimo, in alto fino al cielo notturno
+END='{"money":300,"lv":{"rampa":5,"slitta":5,"ali":5,"razzi":5,"carburante":5},"run":21,"best":5900,"bestAlt":1300,"bestKmh":1000,"bestTime":90,"goals":[],"won":false,"wonRun":0,"playTime":1300}'
+# pilota automatico: razzi col becco in su (UP = assetto), poi plana
+auto() { echo "(() => { const held = {}; const key = (k, on) => { if (!!held[k] === on) return; held[k] = on; window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k })); };
+  setInterval(() => { const { f, state } = __game(); if (state !== 'fly') return; const t = f.fuel > 0 ? $1 : (f.vy > 0 ? 0.25 : 0.05);
+  key('ArrowUp', f.th < t - 0.04); key('ArrowDown', f.th > t + 0.04); key(' ', f.fuel > 0 && f.phase === 'air'); }, 30); return 1; })()"; }
+abq() { agent-browser --namespace pinguino-volante --session pinguino-volante eval "$1" 2>/dev/null; }
 
 # copertina: solo logo e Pino sopra la scena
 ab set viewport 630 500
@@ -38,29 +39,31 @@ sleep 2
 ab eval 'document.getElementById("title-board").style.display="none"; document.activeElement.blur(); 1'
 ab screenshot "$OUT/01-titolo.png"
 
-ab eval "localStorage.setItem('pinguino-volante-v2', '$MID'); 1"
+ab eval "localStorage.setItem('pinguino-volante-v3', '$MID'); 1"
 ab open $URL
 sleep 1.5
 ab click '#play'
 sleep 1
-ab screenshot "$OUT/03-garage.png"
-ab eval "$AUTO"
+ab click '[data-t="ali"]'
+sleep 0.5
+ab screenshot "$OUT/03-negozio.png"
+ab eval "$(auto 0.55)"
 ab press Space
 sleep 0.8
 ab press Space
-sleep 9
+until [ "$(abq '__game().f.y > 300 || __game().state !== "fly"')" = "true" ]; do sleep 0.3; done
 ab screenshot "$OUT/02-volo.png"
 
-# lontano, con tutto al massimo
-ab eval "localStorage.setItem('pinguino-volante-v2', '$END'); 1"
+# in alto, con tutto al massimo: cielo notturno, jet e UFO
+ab eval "localStorage.setItem('pinguino-volante-v3', '$END'); 1"
 ab open $URL
 sleep 1.5
 ab click '#play'
 sleep 0.8
-ab eval "$AUTO"
+ab eval "$(auto 1.1)"
 ab press Space
 sleep 0.8
 ab press Space
-until [ "$(agent-browser --namespace pinguino-volante --session pinguino-volante eval '__game().f.x > 3000' 2>/dev/null)" = "true" ]; do sleep 0.5; done
-ab screenshot "$OUT/04-lontano.png"
+until [ "$(abq '__game().f.y > 2000 || __game().state !== "fly"')" = "true" ]; do sleep 0.3; done
+ab screenshot "$OUT/04-in-alto.png"
 ls "$OUT"

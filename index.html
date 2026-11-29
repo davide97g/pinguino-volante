@@ -228,6 +228,7 @@
       #win p { margin: 8px 0; font-size: 16px; }
 
       .menu-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .menu-row:has(#reset[hidden]) { grid-template-columns: 1fr; }
       #howto { width: min(420px, 92vw); text-align: left; font-size: 14px; font-weight: 500; }
       #howto h3 { margin: 0 0 4px; font-size: 15px; }
       #howto ul { margin: 0; padding-left: 18px; }

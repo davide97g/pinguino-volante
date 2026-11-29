@@ -18,7 +18,7 @@ Ricetta della pagina: `../tools/itch-page-recipe.md` (Genre `Simulation`, embed 
 **Genre**: Simulation
 
 **AI disclosure**: Yes · Graphics, Sounds, Text & Dialog, Code. Statement:
-"Codice, grafica (disegnata nel codice), musica ed effetti (generati nel browser) e testi scritti con Claude (Anthropic), guidato e rivisto da me. Nessun asset esterno."
+"Codice, musica ed effetti (generati nel browser) e testi scritti con Claude (Anthropic); sprite (Pino, oggetti, cielo) generati con il generatore di immagini di Codex (OpenAI). Tutto guidato e rivisto da me."
 
 **Description** (HTML per l'editor di itch)
 
@@ -26,23 +26,24 @@ Ricetta della pagina: `../tools/itch-page-recipe.md` (Genre `Simulation`, embed 
 <p>Giorno N di "Videogiochi della mia infanzia": per tutto dicembre rifaccio un gioco a cui giocavo da piccolo, uno al giorno, fino a capodanno. Tutti i giochi: <a href="https://videogiochi.davideghiotto.it">videogiochi.davideghiotto.it</a></p>
 
 <h2>Pinguino Volante</h2>
-<p>Pino è un pinguino con il berretto a righe e gli occhialoni da aviatore. Non sa volare, ma ci prova ogni giorno: si butta giù dallo scivolo di ghiaccio con il suo slittino e plana sopra il pendio innevato e la banchisa più lontano che può. L'obiettivo è uno solo: volare lontano, fino a 6.000 metri.</p>
-<p>Picchia per prendere velocità, tira su piano per guadagnare quota, attento allo stallo, e accendi i razzi quando servono. Ogni volo paga in pesci per la distanza, la quota massima e la velocità massima.</p>
+<p>Pino è un pinguino con il berretto a righe e gli occhialoni da aviatore. Non sa volare. Ancora. Ogni giorno un lancio: giù dallo scivolo in cima al dirupo con il suo slittino, poi in aria sopra la banchisa, più lontano che può. L'obiettivo: 6.000 metri.</p>
+<p>Le frecce ruotano Pino e lui resta inclinato dove lo lasci. Picchia per prendere velocità, tira su per trasformarla in quota, ma troppo su e stalli. Spazio accende i razzi, che spingono dove punta il becco: puntali in alto e sali fino al cielo notturno, dove l'aria è sottile e si va a mille all'ora. Atterra radente per scivolare lontano: di becco è un tonfo.</p>
+<p>Il cielo è affollato: gabbiani arrabbiati, albatri che ti danno un passaggio, un biplano col tricheco e lo striscione, mongolfiere di pinguini curiosi, jet di linea, palloni sonda, un UFO col raggio traente e perfino un satellite.</p>
 
-<h2>L'officina</h2>
-<p>Cinque cose da migliorare, tutte per volare: lo scivolo (dal mucchietto di neve alla cima del Monte Brrr), la slitta (meno attrito, più aerodinamica), le ali (dalla sciarpa a mantello alle ali dell'albatro), i razzi (più spinta) e il carburante (più secondi di razzo). Ogni potenziamento si vede addosso a Pino. Nell'officina trovi i tuoi record e la scala dei traguardi: 100, 250, 500 metri, su fino a 6.000.</p>
+<h2>Il negozio</h2>
+<p>A fine giornata incassi pesci per distanza, quota, velocità, durata del volo e incontri nel cielo, più i premi degli obiettivi. Spendili nel negozio: scivoli (dal mucchietto di neve alla cima del Monte Brrr), slitte, alianti (dalla sciarpa della nonna alle ali dell'albatro), razzi (dalla bottiglia frizzante al razzo polare) e carburante. Ogni oggetto si vede addosso a Pino.</p>
 
 <h2>Classifica</h2>
 <p>Prima di giocare scegli un nick (o lascialo vuoto). La classifica pubblica è anonima, il nick lo vedo solo io.</p>
 
 <h2>Comandi</h2>
-<p>Frecce su/giù (o W/S) per inclinarti, Spazio per i razzi, M audio, P pausa. Da telefono: tasti ▲▼ e RAZZO sullo schermo.</p>
+<p>Frecce (o WASD) per ruotare Pino, Spazio per i razzi, M audio, P pausa. Nel negozio: 1-6 per le schede, frecce e Invio. Da telefono: tasti ▲▼ e RAZZO sullo schermo.</p>
 
-<p>Ispirato a Learn to Fly. Personaggio, musica (una marcetta originale), effetti e grafica generati nel codice.</p>
+<p>Ispirato ai giochi di lancio Flash come Learn to Fly. Musica (una marcetta originale) ed effetti generati nel codice, sprite generati per questo gioco.</p>
 
 <hr>
 
 <h2>Penguin Flying (English)</h2>
-<p>Day N of "Videogames of my childhood": one remake a day all December long. Pino is a penguin who can't fly. Yet. Every day he sleds down an icy ramp and glides over the snow as far as he can, then spends the fish he earns (distance, max height, top speed) on a higher ramp, a faster sled, better wings, rockets and fuel. Reach 6,000 m.</p>
-<p>Controls: arrow keys or W/S to pitch, Space for rockets, M mute, P pause. On phones: on-screen buttons.</p>
+<p>Day N of "Videogames of my childhood": one remake a day all December long. Pino is a penguin who can't fly. Yet. Every day he sleds off a cliff-top ramp and flies over the ice: the arrow keys rotate him and he holds the angle, dive for speed, pull up for height, beware the stall, and fire rockets that push where his beak points. Climb into the thin night air past seagulls, albatrosses, a walrus biplane, balloons, airliners and a UFO. Earn fish for distance, height, speed, airtime and sky encounters, buy ramps, sleds, gliders, rockets and fuel, and reach 6,000 m.</p>
+<p>Controls: arrow keys or WASD to rotate, Space for rockets, M mute, P pause. On phones: on-screen buttons.</p>
 ```
