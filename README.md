@@ -1,31 +1,38 @@
-# Pizza Volante
+# Pinguino Volante
 
-Gioco della serie "Videogiochi della mia infanzia". Lancia-e-potenzia nello stile di Learn to Fly: Gennarino, fattorino
-di una pizzeria sul Vesuvio, deve portare una pizza al concerto di Capodanno in Piazza del Plebiscito (5.000 m) entro
-il 31 dicembre. Ogni volo è un giorno di dicembre: giù dalla rampa con la Vespa, plana con l'ala inclinandoti
-(picchiare dà velocità, tirare su troppo fa stallare), accendi i botti e lancia le pizze nei panari sui tetti.
+Gioco della serie "Videogiochi della mia infanzia". Lancia-e-potenzia: Pino, un pinguino con il berretto a righe e
+gli occhialoni da aviatore, vuole volare fino alla Montagna dell'Aurora, alla fine del mondo (5.000 m), entro la notte
+dell'aurora (giorno 31). Ogni volo è un giorno: giù dallo scivolo di ghiaccio con lo slittino, plana inclinandoti
+(picchiare dà velocità, tirare su troppo fa stallare), accendi i razzi e lancia il krill nei nidi dei pulcini sugli igloo.
 
-Le mance (distanza, quota, velocità, tempo in aria, monete da 2 euro, pizze consegnate, tappe nuove) si spendono nel
-garage: rampa (dal vicolo in discesa al bordo del cratere), ali (dal cartone della pizza al deltaplano), botti,
-pizze, portafortuna (calamita + bonus). Lungo la strada: il limoneto, il campanile, San Gregorio Armeno, il lungomare
-(si scivola), Posillipo, l'acquedotto, il Maschio Angioino, Castel dell'Ovo. Il fumo dei forni a legna spinge su, le
-sfogliatelle ricaricano i botti, i gabbiani frenano. Progressi salvati in localStorage.
+I pesci (distanza, quota, velocità, tempo in aria, pesciolini al volo, rimbalzi sulle foche, krill consegnato, tappe
+nuove) si spendono nell'officina: scivolo (dal mucchietto di neve alla cima del Monte Brrr), ali (dalle pinne nude alle
+ali dell'albatro, si vedono addosso a Pino), razzi, secchielli di krill, portafortuna (calamita + bonus). Lungo la
+strada: le foche pigre, il pupazzo di ghiaccio, la stazione meteo, il lago gelato (si scivola), il ghiacciaio, due
+tratti di mare aperto (veloce e piatto si rimbalza, sennò splash), l'arco di ghiaccio, la baia delle balene, il faro
+dei ghiacci. Le foche fanno da trampolino, il vapore degli igloo e lo spruzzo delle balene spingono su, le stelle
+polari ricaricano i razzi, gli skua frenano. Il cielo passa dal giorno polare al tramonto alla notte con l'aurora.
+Progressi salvati in localStorage.
 
-Canvas 2D, tutto disegnato nel codice (`src/rider.ts`, `src/scenery.ts`), fisica in `src/sim.ts` (rampa, planata con
-stallo, rimbalzi e scivolata), musica (una tarantella originale) ed effetti con Web Audio (`src/audio.ts`), classifica
-condivisa della serie (`src/scores.ts`, GAME = pizza-volante: distanza, quota massima, pizze nei panari).
+Canvas 2D, tutto disegnato nel codice (`src/rider.ts` per Pino, `src/scenery.ts` per il mondo), fisica in `src/sim.ts`
+(scivolo, planata con stallo, rimbalzi, foche, acqua, scivolata), mondo deterministico in `src/world.ts`, numeri in
+`src/config.ts`, musica (una marcetta originale in Re maggiore) ed effetti con Web Audio (`src/audio.ts`), classifica
+condivisa della serie (`src/scores.ts`, GAME = pinguino-volante: distanza, quota massima, krill nei nidi).
 
 ```sh
 bun run build   # dist/
 bun run dev     # build + http://localhost:5195
 bun run check   # typecheck
-bun run tune    # pilota automatico: quanti voli servono per arrivare al Plebiscito
+bun run tune    # pilota automatico: quanti voli servono per arrivare all'aurora
 ```
 
-Comandi: frecce su/giù o W/S per inclinarsi, Spazio botti, X pizza, M audio, P pausa.
-Telefono: tasti ▲▼, BOTTI e PIZZA sullo schermo.
+Comandi: frecce su/giù o W/S per inclinarsi, Spazio razzi, X krill, M audio, P pausa.
+Telefono: tasti ▲▼, RAZZO e KRILL sullo schermo.
 
 Materiali itch in `itch/` (`itch/shots.sh` rifà copertina e screenshot).
 
+Fino a v05.1 questo repo era "Vola, Befana!" e poi "Pizza Volante" (`davide97g/pizza-volante`, il vecchio URL
+reindirizza qui).
+
 Licenze: nessun asset esterno (grafica, musica ed effetti generati nel codice).
-Font da Google Fonts: Fredoka e Mountains of Christmas (SIL Open Font License).
+Font da Google Fonts: Fredoka e Lilita One (SIL Open Font License).

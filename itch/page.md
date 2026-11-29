@@ -1,43 +1,51 @@
-# Pizza Volante su itch.io
+# Pinguino Volante su itch.io
 
-Pagina: https://davide97g.itch.io/pizza-volante · build con `../tools/itch-push.sh pizza-volante`.
+Pagina: https://davide97g.itch.io/pinguino-volante · build con `../tools/itch-push.sh pinguino-volante`.
 Ricetta della pagina: `../tools/itch-page-recipe.md` (Genre `Simulation`, embed 960x720, Mobile friendly).
 
 ## Tema
-- BG `#5aa9e6` · BG 2 `#fbf3e4` · Text `#1c1426` · Link `#c8443a`
+- BG `#0f2c4c` · BG 2 `#f4f9fc` · Text `#0d1b2a` · Link `#e8702a`
 
 ## Testi
 
-**Title**: Pizza Volante
+**Title**: Pinguino Volante
 
-**Short description**
-> Una Vespa, un'ala di cartone e una pizza da portare al concerto di Capodanno in Piazza del Plebiscito.
+**Short description** (97 caratteri)
+> Un pinguino, uno slittino e un sogno: volare fino all'aurora. Lanciati, plana, potenzia, riprova.
 
-**Tags**: arcade, upgrades, flying, physics, casual, pizza, singleplayer, short, italian, high-score
+**Tags**: arcade, upgrades, flying, physics, casual, penguin, singleplayer, short, high-score, cute
 
 **Genre**: Simulation
 
-**Description**
+**AI disclosure**: Yes · Graphics, Sounds, Text & Dialog, Code. Statement:
+"Codice, grafica (disegnata nel codice), musica ed effetti (generati nel browser) e testi scritti con Claude (Anthropic), guidato e rivisto da me. Nessun asset esterno."
 
+**Description** (HTML per l'editor di itch)
+
+```html
+<p>Giorno N di "Videogiochi della mia infanzia": per tutto dicembre rifaccio un gioco a cui giocavo da piccolo, uno al giorno, fino a capodanno. Tutti i giochi: <a href="https://videogiochi.davideghiotto.it">videogiochi.davideghiotto.it</a></p>
+
+<h2>Pinguino Volante</h2>
+<p>Pino è un pinguino con il berretto a righe e gli occhialoni da aviatore. Non sa volare, ma ha un piano: ogni giorno si butta giù dallo scivolo di ghiaccio della colonia con il suo slittino, plana più lontano che può e con i pesci che guadagna si costruisce l'attrezzatura per arrivare fino alla Montagna dell'Aurora, alla fine del mondo.</p>
+<p>Picchia per prendere velocità, tira su piano prima di toccare terra, e attento allo stallo. Ogni volo paga in pesci: distanza, quota, velocità, tempo in aria, pesciolini presi al volo e tappe nuove.</p>
+
+<h2>L'officina</h2>
+<p>Scivoli sempre più alti (dal mucchietto di neve alla cima del Monte Brrr), ali sempre migliori (sciarpa a mantello, aquilone, deltaplano artico, le ali dell'albatro), razzi (dalla bottiglia frizzante al razzo polare), secchielli di krill e sassi portafortuna che attirano i pesci. Ogni potenziamento si vede addosso a Pino.</p>
+
+<h2>Lungo la strada</h2>
+<p>Le foche sono materassi: rimbalzaci sopra. Sull'acqua, se arrivi veloce e piatto, rimbalzi come un sasso. Il vapore degli igloo e lo spruzzo delle balene ti spingono in alto, le stelle polari ricaricano i razzi, gli skua ti frenano. Sugli igloo ci sono i pulcini affamati: segui i puntini e quando il cerchio diventa verde lancia il krill nel nido. Più vai lontano, più il giorno polare diventa tramonto e poi notte, finché il cielo non si accende.</p>
+
+<h2>Classifica</h2>
+<p>Prima di giocare scegli un nick (o lascialo vuoto). La classifica pubblica è anonima, il nick lo vedo solo io.</p>
+
+<h2>Comandi</h2>
+<p>Frecce su/giù (o W/S) per inclinarti, Spazio per i razzi, X per lanciare il krill, M audio, P pausa. Da telefono: tasti ▲▼, RAZZO e KRILL sullo schermo.</p>
+
+<p>Ispirato a Learn to Fly. Personaggio, musica (una marcetta originale), effetti e grafica generati nel codice.</p>
+
+<hr>
+
+<h2>Penguin Flying (English)</h2>
+<p>Day N of "Videogames of my childhood": one remake a day all December long. Pino is a penguin who can't fly. Yet. Every day he sleds down an icy ramp, glides as far as he can and spends the fish he earns on bigger ramps, better wings, rockets and krill buckets for the hungry chicks. Bounce on seals, skip on the water, ride the whales' spray, and reach the Aurora Mountain at the end of the world.</p>
+<p>Controls: arrow keys or W/S to pitch, Space for rockets, X to throw krill, M mute, P pause. On phones: on-screen buttons.</p>
 ```
-Giorno N di "Videogiochi della mia infanzia": per tutto dicembre rifaccio un gioco a cui giocavo da piccolo, uno al giorno, fino a capodanno. Tutti i giochi: https://videogiochi.davideghiotto.it
-
-PIZZA VOLANTE
-Gennarino fa il fattorino in una pizzeria sulle pendici del Vesuvio. Il 31 dicembre deve portare una pizza sul palco del concerto di Capodanno in Piazza del Plebiscito, e la strada più corta è per aria: Vespa, ala di cartone e via. Ogni giorno di dicembre è un tentativo: giù dalla rampa, plana sopra limoneti e colline, picchia per prendere velocità e tirati su prima di toccare terra. Ogni volo paga in mance: distanza, quota, velocità, tempo in aria e monete da 2 euro.
-
-Nel garage compri rampe più alte (dal vicolo in discesa al bordo del cratere), ali migliori (tovaglia a quadri, ombrellone, deltaplano), botti di Capodanno per la spinta, pizze da lanciare e cornetti portafortuna che attirano le monete. La strada passa da San Gregorio Armeno, dal lungomare (si scivola), da Posillipo, dall'acquedotto, dal Maschio Angioino e da Castel dell'Ovo: arriverai prima del concerto?
-
-PIZZE NEI PANARI
-Sui tetti ci sono i panari, i cesti di vimini. Segui i puntini: quando il cerchio diventa verde, lancia la pizza. Dentro il cesto la mancia è grossa, sul terrazzo piccola. Il fumo dei forni a legna ti spinge in alto, le sfogliatelle ricaricano i botti, i gabbiani ti frenano.
-
-CLASSIFICA
-Prima di giocare scegli un nick (o lascialo vuoto). La classifica pubblica è anonima, il nick lo vedo solo io.
-
-COMANDI
-Frecce su/giù (o W/S) per inclinarti, Spazio per i botti, X per lanciare una pizza, M audio, P pausa. Da telefono: tasti ▲▼, BOTTI e PIZZA sullo schermo.
-
-Ispirato a Learn to Fly. Personaggio, musica (una tarantella), effetti e grafica generati nel codice.
-
----
-
-Day N of "Videogames of my childhood". A pizza delivery guy on a flying Vespa must reach the New Year's Eve concert in Naples: launch, glide, light fireworks and drop pizzas into rooftop baskets.

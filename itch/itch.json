@@ -1,5 +1,5 @@
 {
-  "project": "davide97g/pizza-volante",
+  "project": "davide97g/pinguino-volante",
   "channel": "html5",
   "build": "bun run build",
   "dist": "dist"

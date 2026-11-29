@@ -458,12 +458,12 @@ export function drawIgloos(v: View, igloos: Igloo[]) {
     local(v, h.x, h.base);
     const hw = h.w / 2;
     // cumulo di neve sotto l'igloo
-    g.fillStyle = "#e9f3fa";
+    g.fillStyle = "rgba(240,247,252,0.92)";
     g.beginPath();
-    g.moveTo(-hw - 1.6, -3);
+    g.moveTo(-hw - 2.4, -3);
     g.lineTo(-hw - 0.6, 0.3);
     g.lineTo(hw + 0.6, 0.3);
-    g.lineTo(hw + 1.6, -3);
+    g.lineTo(hw + 2.4, -3);
     g.closePath();
     g.fill();
     // cupola di blocchi di neve

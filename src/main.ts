@@ -1077,7 +1077,9 @@ function drawTitleRider() {
 }
 
 // il titolo mostra ogni tanto un'ala diversa: Pino prova tutto
-const titleWing = () => Math.floor(clock / 3) % 6;
+// (?wing=N la blocca: serve per la copertina)
+const forcedWing = parseInt(new URLSearchParams(location.search).get("wing") ?? "", 10);
+const titleWing = () => (forcedWing >= 0 && forcedWing <= 5 ? forcedWing : Math.floor(clock / 3) % 6);
 
 function drawBuckets(v: View) {
   // secchielli di krill che girano in aria
