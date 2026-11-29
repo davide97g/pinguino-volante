@@ -3,20 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <title>Pizza Volante</title>
-    <meta name="description" content="Gennarino deve portare la pizza al concerto di Capodanno in Piazza del Plebiscito: lanciati con la Vespa, plana, accendi i botti e lancia le pizze nei panari." />
+    <title>Pinguino Volante</title>
+    <meta name="description" content="Pino è un pinguino che sogna di volare: giù dallo scivolo di ghiaccio, plana sulla banchisa, rimbalza sulle foche e arriva fino all'aurora." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lilita+One&display=swap" rel="stylesheet" />
     <style>
       :root {
-        --night: #2b6fa8;
-        --ink: #1c1426;
-        --paper: #fbf3e4;
-        --red: #c8443a;
-        --gold: #f2c14e;
-        --green: #2f8f5b;
-        --muted: #8a7f9c;
+        --night: #1d5f93;
+        --ink: #0d1b2a;
+        --paper: #f4f9fc;
+        --red: #ff8c42;
+        --gold: #ffd166;
+        --green: #2ec4b6;
+        --ice: #dcecf7;
+        --muted: #6d8299;
         --pad: max(12px, env(safe-area-inset-left));
       }
       * { box-sizing: border-box; }
@@ -50,7 +51,7 @@
       button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
       button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       .big { font-size: 22px; padding: 10px 22px; background: var(--gold); min-height: 50px; }
-      .red { background: var(--red); color: #fff; }
+      .red { background: var(--red); color: var(--ink); }
 
       /* pulsanti in alto a destra */
       #corner { position: fixed; top: max(10px, env(safe-area-inset-top)); right: var(--pad); display: flex; gap: 8px; z-index: 5; }
@@ -69,15 +70,16 @@
       }
       .logo {
         margin: clamp(6px, 4vh, 40px) 0 0;
-        font-family: "Mountains of Christmas", serif;
-        font-weight: 700;
-        line-height: 0.85;
+        font-family: "Lilita One", "Fredoka", sans-serif;
+        font-weight: 400;
+        line-height: 0.9;
         color: var(--paper);
-        text-shadow: 0 4px 0 var(--ink), 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 -3px 0 var(--ink), 3px 4px 0 var(--ink), -3px 4px 0 var(--ink), 0 0 30px rgba(242, 193, 78, 0.6);
+        text-shadow: 0 4px 0 var(--ink), 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 -3px 0 var(--ink), 3px 4px 0 var(--ink), -3px 4px 0 var(--ink), 0 0 30px rgba(125, 255, 181, 0.55);
         transform: rotate(-4deg);
+        letter-spacing: 0.01em;
       }
-      .logo .a { display: block; font-size: clamp(40px, 9vmin, 72px); color: var(--gold); }
-      .logo .b { display: block; font-size: clamp(64px, 16vmin, 132px); }
+      .logo .a { display: block; font-size: clamp(38px, 8.5vmin, 68px); color: #9be7ff; }
+      .logo .b { display: block; font-size: clamp(56px, 14vmin, 118px); }
       .tag {
         margin: 14px 0 0;
         font-size: clamp(14px, 2.3vmin, 17px);
@@ -102,9 +104,9 @@
         user-select: text;
       }
       .nick input:focus { outline: 3px solid var(--gold); outline-offset: 1px; }
-      .hint { font-size: 13px; color: var(--paper); margin: 2px 0 0; text-shadow: 0 2px 0 var(--ink); }
-      .small { font-size: 11px; color: #c9c1dc; margin: 0; }
-      .link { background: none; border: 0; box-shadow: none; color: #c9c1dc; text-decoration: underline; font-size: 12px; padding: 4px; }
+      .hint { font-size: 13px; color: var(--paper); margin: 2px 0 0; text-shadow: 0 2px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 -1px 0 var(--ink); }
+      .small { font-size: 11px; color: #d6e6f3; margin: 0; text-shadow: 0 1px 0 var(--ink); }
+      .link { background: none; border: 0; box-shadow: none; color: #d6e6f3; text-decoration: underline; font-size: 12px; padding: 4px; }
 
       .panel {
         background: var(--paper);
@@ -123,58 +125,61 @@
       @media (max-width: 820px), (max-height: 600px) { #title-board { display: none; } }
 
       /* garage */
-      #shop { background: linear-gradient(rgba(24, 60, 100, 0.55), rgba(24, 60, 100, 0.85)); gap: 10px; }
+      #shop { background: linear-gradient(rgba(13, 50, 88, 0.55), rgba(13, 40, 72, 0.88)); gap: 10px; }
       .shop-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; width: min(900px, 100%); padding-right: 100px; }
-      .shop-head h2 { margin: 0; font-family: "Mountains of Christmas", serif; font-size: clamp(30px, 5vmin, 44px); color: var(--paper); text-shadow: 0 3px 0 var(--ink); text-align: left; line-height: 1; }
+      .shop-head h2 { margin: 0; font-family: "Lilita One", "Fredoka", sans-serif; font-weight: 400; font-size: clamp(28px, 4.6vmin, 40px); color: var(--paper); text-shadow: 0 3px 0 var(--ink); text-align: left; line-height: 1; }
       .date { color: var(--gold); font-size: 15px; text-align: left; text-shadow: 0 2px 0 var(--ink); }
       .money { font-size: clamp(20px, 3.4vmin, 28px); background: var(--gold); border: 3px solid var(--ink); border-radius: 12px; padding: 2px 12px; box-shadow: 0 3px 0 var(--ink); }
       .money.pop { animation: pop 0.3s; }
       @keyframes pop { 50% { transform: scale(1.15); } }
       .route { width: min(900px, 100%); padding: 8px 12px 6px; }
-      .route-bar { position: relative; height: 12px; background: #e3d6bf; border: 2px solid var(--ink); border-radius: 99px; margin: 18px 6px 4px; }
-      .route-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, var(--red), var(--gold)); border-radius: 99px; }
+      .route-bar { position: relative; height: 12px; background: var(--ice); border: 2px solid var(--ink); border-radius: 99px; margin: 18px 6px 4px; }
+      .route-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #5bc0eb, var(--green), #7dffb5); border-radius: 99px; }
       .route-tick { position: absolute; top: -5px; width: 3px; height: 18px; background: var(--ink); border-radius: 2px; }
       .route-tick.done { background: var(--green); }
       .route-goal { position: absolute; right: -10px; top: -22px; font-size: 22px; }
-      .route-txt { display: flex; justify-content: space-between; font-size: 12px; color: #5b5070; gap: 8px; }
+      .route-txt { display: flex; justify-content: space-between; font-size: 12px; color: #3d5670; gap: 8px; }
       .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; width: min(900px, 100%); }
       .card { display: grid; grid-template-rows: auto auto 1fr auto; gap: 4px; text-align: left; padding: 10px; position: relative; }
       .card .ic { width: 46px; height: 46px; position: absolute; right: 8px; top: 8px; }
-      .card h3 { margin: 0; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #6a5a80; }
+      .card h3 { margin: 0; padding-right: 50px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #4a6a8a; }
       .card .now { font-size: 16px; line-height: 1.15; padding-right: 48px; min-height: 2.3em; }
       .card .pips { display: flex; gap: 3px; margin: 2px 0; }
-      .card .pips i { flex: 1; height: 6px; border-radius: 3px; background: #e3d6bf; border: 1px solid #b9a98e; }
+      .card .pips i { flex: 1; height: 6px; border-radius: 3px; background: var(--ice); border: 1px solid #9fb8cc; }
       .card .pips i.on { background: var(--green); border-color: var(--ink); }
-      .card .desc { font-size: 12.5px; color: #5b5070; font-weight: 500; line-height: 1.25; }
+      .card .desc { font-size: 12.5px; color: #3d5670; font-weight: 500; line-height: 1.25; }
+      .card .stat { opacity: 0.75; }
       .card button { width: 100%; font-size: 15px; padding: 7px 8px; background: var(--gold); margin-top: 4px; }
-      .card button.poor { background: #e6dccb; color: #8d8296; }
-      .card button.max { background: var(--green); color: #fff; }
+      .card button.poor { background: #dfe8ef; color: #7d8fa1; }
+      .card button.max { background: var(--green); color: var(--ink); }
       .card.bought { animation: bought 0.45s; }
-      @keyframes bought { 30% { transform: scale(1.06) rotate(-1deg); background: #fff7cf; } }
+      @keyframes bought { 30% { transform: scale(1.06) rotate(-1deg); background: #e0fbff; } }
       .shop-go { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
       #go { font-size: 26px; padding: 10px 40px; }
 
       /* risultati */
-      #results { justify-content: center; background: rgba(24, 60, 100, 0.45); gap: 10px; }
+      #results { justify-content: center; background: rgba(13, 40, 72, 0.45); gap: 10px; }
       .res { width: min(380px, 94vw); display: grid; gap: 2px; }
-      .res h2 { margin: 0 0 4px; font-family: "Mountains of Christmas", serif; font-size: 34px; line-height: 1; }
+      .res h2 { margin: 0 0 4px; font-family: "Lilita One", "Fredoka", sans-serif; font-weight: 400; font-size: 32px; line-height: 1; }
+      .res-day { font-size: 11px; color: #4a6a8a; margin-bottom: 6px; }
       .res .row { display: grid; grid-template-columns: 1fr auto; gap: 10px; text-align: left; font-size: 15px; padding: 2px 0; opacity: 0; transform: translateX(-8px); transition: opacity 0.2s, transform 0.2s; }
       .res .row.on { opacity: 1; transform: none; }
       .res .row b { font-weight: 700; }
-      .res .row small { color: #6a5a80; font-weight: 500; }
+      .res .row small { color: #4a6a8a; font-weight: 500; }
       .res .row.rec small { color: var(--red); }
-      .res .tot { border-top: 2px dashed #b9a98e; margin-top: 6px; padding-top: 6px; font-size: 22px; }
+      .res .tot { border-top: 2px dashed #9fb8cc; margin-top: 6px; padding-top: 6px; font-size: 22px; }
       .res-board { width: min(380px, 94vw); }
-      #rank { font-size: 13px; color: #6a5a80; min-height: 1.2em; }
+      #rank { font-size: 13px; color: #4a6a8a; min-height: 1.2em; }
 
       /* vittoria */
-      #win { justify-content: center; gap: 12px; background: rgba(24, 60, 100, 0.35); }
+      #win { justify-content: center; gap: 12px; background: rgba(8, 20, 48, 0.25); }
       #win .panel { width: min(440px, 94vw); }
-      #win h2 { margin: 0; font-family: "Mountains of Christmas", serif; font-size: clamp(38px, 7vmin, 56px); line-height: 1; color: var(--red); }
+      #win h2 { margin: 0; font-family: "Lilita One", "Fredoka", sans-serif; font-weight: 400; font-size: clamp(34px, 6.5vmin, 52px); line-height: 1; color: var(--green); }
+      #win-stats { color: #3d5670; text-shadow: none; }
       #win p { margin: 8px 0; font-size: 16px; }
 
-      #pause { justify-content: center; gap: 14px; background: rgba(24, 60, 100, 0.6); }
-      #pause h2 { margin: 0; font-family: "Mountains of Christmas", serif; font-size: 64px; color: var(--paper); text-shadow: 0 4px 0 var(--ink); }
+      #pause { justify-content: center; gap: 14px; background: rgba(13, 40, 72, 0.6); }
+      #pause h2 { margin: 0; font-family: "Lilita One", "Fredoka", sans-serif; font-weight: 400; font-size: 60px; color: var(--paper); text-shadow: 0 4px 0 var(--ink); }
 
       /* comandi touch */
       #touch { position: fixed; inset: auto 0 0 0; height: 0; z-index: 4; }
@@ -186,16 +191,17 @@
         border-radius: 50%;
         font-size: 28px;
         padding: 0;
-        background: rgba(251, 243, 228, 0.82);
+        background: rgba(244, 249, 252, 0.82);
         box-shadow: 0 4px 0 var(--ink);
       }
       #touch button.on { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); background: var(--gold); }
       #t-up { left: var(--pad); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 86px) !important; }
       #t-down { left: var(--pad); }
-      #t-boost { right: var(--pad); width: 92px !important; height: 92px !important; font-size: 15px !important; background: rgba(200, 68, 58, 0.9) !important; color: #fff; }
+      #t-boost { right: var(--pad); width: 92px !important; height: 92px !important; font-size: 15px !important; background: rgba(255, 140, 66, 0.92) !important; color: var(--ink); }
       #t-boost.on { background: var(--gold) !important; color: var(--ink); }
-      #t-sock { right: calc(var(--pad) + 104px); font-size: 14px !important; }
-      #t-sock:disabled, #t-boost:disabled { opacity: 0.35; }
+      #t-drop { right: calc(var(--pad) + 104px); font-size: 14px !important; }
+      #t-boost[hidden] + #t-drop { right: var(--pad); }
+      #t-drop:disabled, #t-boost:disabled { opacity: 0.35; }
     </style>
   </head>
   <body>
@@ -207,15 +213,15 @@
     </div>
 
     <div id="title" class="screen">
-      <h1 class="logo"><span class="a">Pizza</span><span class="b">Volante</span></h1>
-      <p class="tag">Una Vespa, un'ala di cartone e una pizza da portare al concerto di Capodanno.</p>
+      <h1 class="logo"><span class="a">Pinguino</span><span class="b">Volante</span></h1>
+      <p class="tag">Pino non sa volare. Ancora. Destinazione: l'aurora.</p>
       <div class="spacer"></div>
       <div class="cta">
         <form id="nick" class="nick" autocomplete="off">
           <input id="nick-input" maxlength="16" placeholder="il tuo nick (facoltativo)" enterkeyhint="go" spellcheck="false" aria-label="Nick" />
           <button id="play" class="big" type="submit">GIOCA</button>
         </form>
-        <p class="hint" id="title-hint">Frecce ▲▼ per inclinarti · Spazio per i botti · X per lanciare le pizze</p>
+        <p class="hint" id="title-hint">Frecce ▲▼ per inclinarti · Spazio per i razzi · X per lanciare il krill</p>
         <p class="small">Il nick lo vede solo Davide, la classifica pubblica è anonima.</p>
         <button id="reset" class="link" type="button" hidden>Ricomincia da capo</button>
       </div>
@@ -228,14 +234,14 @@
     <div id="shop" class="screen" hidden>
       <div class="shop-head">
         <div>
-          <h2>Il garage di Gennarino</h2>
-          <div class="date" id="date">1 dicembre</div>
+          <h2>L'officina di Pino</h2>
+          <div class="date" id="date">Giorno 1</div>
         </div>
-        <div class="money" id="money">€ 0</div>
+        <div class="money" id="money">0 🐟</div>
       </div>
       <div class="panel route">
         <div class="route-txt"><span id="route-best">Record: 0 m</span><span id="route-next">Prossima tappa</span></div>
-        <div class="route-bar" id="route-bar"><div class="route-fill" id="route-fill"></div><span class="route-goal">🍕</span></div>
+        <div class="route-bar" id="route-bar"><div class="route-fill" id="route-fill"></div><span class="route-goal">🌌</span></div>
       </div>
       <div class="cards" id="cards"></div>
       <div class="shop-go">
@@ -251,14 +257,14 @@
         <ol id="board-res" class="board"></ol>
         <div id="rank">&nbsp;</div>
       </div>
-      <button id="to-shop" class="big" type="button">AL GARAGE</button>
+      <button id="to-shop" class="big" type="button">IN OFFICINA</button>
     </div>
 
     <div id="win" class="screen" hidden>
       <div class="panel">
-        <h2>Pizza consegnata!</h2>
+        <h2>Hai toccato l'aurora!</h2>
         <p id="win-text"></p>
-        <p id="win-stats" class="small" style="color: #5b5070"></p>
+        <p id="win-stats" class="small"></p>
       </div>
       <button id="win-go" class="big" type="button">CONTINUA A VOLARE</button>
     </div>
@@ -266,14 +272,14 @@
     <div id="pause" class="screen" hidden>
       <h2>Pausa</h2>
       <button id="resume" class="big" type="button">CONTINUA</button>
-      <button id="quit" type="button">Torna al garage</button>
+      <button id="quit" type="button">Torna in officina</button>
     </div>
 
     <div id="touch" hidden>
       <button id="t-up" type="button" aria-label="Su">▲</button>
       <button id="t-down" type="button" aria-label="Giù">▼</button>
-      <button id="t-sock" type="button" aria-label="Pizza">PIZZA</button>
-      <button id="t-boost" type="button" aria-label="Botti">BOTTI</button>
+      <button id="t-boost" type="button" aria-label="Razzo">RAZZO</button>
+      <button id="t-drop" type="button" aria-label="Krill">KRILL</button>
     </div>
 
     <script type="module" src="./main.js"></script>

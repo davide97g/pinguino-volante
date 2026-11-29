@@ -1,12 +1,11 @@
 // Numeri del gioco: potenziamenti, tappe del viaggio, guadagni.
-// Le unità sono metri e secondi; il denaro sono le mance, in euro.
+// Le unità sono metri e secondi; il denaro sono i pesci.
 
 export const G = 9.8;
 export const TIME_SCALE = 2.2; // il gioco gira più veloce del tempo reale: run brevi, velocità vere
-export const GOAL = 5000; // Piazza del Plebiscito
-export const LIRE = 1; // 1 punto = 1 euro di mancia
+export const GOAL = 5000; // la Montagna dell'Aurora
 
-export type UpKey = "rampa" | "scopa" | "botti" | "calze" | "cappello";
+export type UpKey = "rampa" | "ali" | "razzi" | "krill" | "sasso";
 
 export type Level = { name: string; desc: string; cost: number };
 export type Upgrade = { key: UpKey; title: string; levels: Level[] };
@@ -14,62 +13,62 @@ export type Upgrade = { key: UpKey; title: string; levels: Level[] };
 export const UPGRADES: Upgrade[] = [
   {
     key: "rampa",
-    title: "Rampa",
+    title: "Scivolo",
     levels: [
-      { name: "Vicolo in discesa", desc: "Si parte dalla porta della pizzeria.", cost: 0 },
-      { name: "Scalinata", desc: "Gradini a rotta di collo. Più slancio.", cost: 40 },
-      { name: "Rampa del garage", desc: "Il garage dello zio, finalmente utile.", cost: 160 },
-      { name: "Trampolino di legno", desc: "Scricchiola, ma lancia forte.", cost: 450 },
-      { name: "Pendio del Vesuvio", desc: "Giù dal vulcano a tutta birra.", cost: 1100 },
-      { name: "Bordo del cratere", desc: "Più in alto di così si fuma.", cost: 2400 },
+      { name: "Mucchietto di neve", desc: "Due passi di pancia e via.", cost: 0 },
+      { name: "Collinetta gelata", desc: "Lisciata a colpi di pinna. Più slancio.", cost: 40 },
+      { name: "Scivolo di ghiaccio", desc: "Lucido come uno specchio.", cost: 160 },
+      { name: "Trampolino del ghiacciaio", desc: "Si sente il vento già in cima.", cost: 450 },
+      { name: "Parete dell'iceberg", desc: "Giù a capofitto da un iceberg intero.", cost: 1100 },
+      { name: "Cima del Monte Brrr", desc: "Più in alto ci sono solo le nuvole.", cost: 2400 },
     ],
   },
   {
-    key: "scopa",
+    key: "ali",
     title: "Ali",
     levels: [
-      { name: "Cartone della pizza", desc: "Un'ala di cartone. Plana come un mattone.", cost: 0 },
-      { name: "Tovaglia a quadri", desc: "Presa dal tavolo 4, plana meglio.", cost: 50 },
-      { name: "Ombrellone", desc: "Dal lido, con tutta la frangia.", cost: 190 },
-      { name: "Vela da gozzo", desc: "Sembra un'ala. Lo è quasi.", cost: 500 },
-      { name: "Deltaplano", desc: "Quello vero, comprato usato.", cost: 1200 },
-      { name: "Ala in carbonio", desc: "Leggendaria. Vola da sola.", cost: 2600 },
+      { name: "Pinne e basta", desc: "Si sbattono forte. Plana come un sasso.", cost: 0 },
+      { name: "Sciarpa a mantello", desc: "La sciarpa della nonna, aperta al vento.", cost: 50 },
+      { name: "Aquilone a rombi", desc: "Trovato impigliato in una boa.", cost: 190 },
+      { name: "Ali di tela cerata", desc: "Cucite con le pinne. Quasi vere.", cost: 500 },
+      { name: "Deltaplano artico", desc: "Telaio d'alluminio, tela blu ghiaccio.", cost: 1200 },
+      { name: "Ali dell'albatro", desc: "Prestate da un amico. Volano da sole.", cost: 2600 },
     ],
   },
   {
-    key: "botti",
-    title: "Botti",
+    key: "razzi",
+    title: "Razzi",
     levels: [
-      { name: "Niente botti", desc: "Si vola solo di planata.", cost: 0 },
-      { name: "Tric-trac", desc: "Una spinta breve e rumorosa.", cost: 70 },
-      { name: "Petardi", desc: "Più spinta, più baccano.", cost: 240 },
-      { name: "Bengala", desc: "Spinta lunga e scintillante.", cost: 600 },
-      { name: "Fontane", desc: "Una fontana di fuoco sotto la Vespa.", cost: 1400 },
-      { name: "Razzo di Capodanno", desc: "Mezzanotte anticipata.", cost: 2900 },
+      { name: "Niente razzi", desc: "Si vola solo di planata.", cost: 0 },
+      { name: "Bottiglia frizzante", desc: "Agitata bene: una spinta breve.", cost: 70 },
+      { name: "Razzetto di latta", desc: "Fischia, fuma, spinge.", cost: 240 },
+      { name: "Doppio razzo", desc: "Uno per lato, spinta lunga.", cost: 600 },
+      { name: "Motore a getto", desc: "Rubato a un gatto delle nevi.", cost: 1400 },
+      { name: "Razzo polare", desc: "Fino all'aurora e oltre.", cost: 2900 },
     ],
   },
   {
-    key: "calze",
-    title: "Pizze",
+    key: "krill",
+    title: "Secchielli",
     levels: [
-      { name: "Nessuna pizza", desc: "Compra pizze da lanciare nei panari.", cost: 0 },
-      { name: "2 margherite", desc: "Lanciale nei cesti calati dai tetti: dentro = mance grosse.", cost: 30 },
-      { name: "3 pizze", desc: "Una marinara in più.", cost: 110 },
-      { name: "4 pizze", desc: "Con la bufala, che costa.", cost: 300 },
-      { name: "6 pizze", desc: "Mezzo quartiere servito.", cost: 650 },
-      { name: "8 pizze", desc: "Tutto il quartiere. E una fritta.", cost: 1300 },
+      { name: "Nessun secchiello", desc: "Compra secchielli di krill per i pulcini.", cost: 0 },
+      { name: "2 secchielli", desc: "Lanciali nei nidi sugli igloo: dentro = pesci a palate.", cost: 30 },
+      { name: "3 secchielli", desc: "Un pulcino affamato in più.", cost: 110 },
+      { name: "4 secchielli", desc: "Krill fresco di giornata.", cost: 300 },
+      { name: "6 secchielli", desc: "Mezza colonia sfamata.", cost: 650 },
+      { name: "8 secchielli", desc: "Pulcini sazi fino a primavera.", cost: 1300 },
     ],
   },
   {
-    key: "cappello",
+    key: "sasso",
     title: "Portafortuna",
     levels: [
-      { name: "Tasche vuote", desc: "Nessun potere. Solo le chiavi della Vespa.", cost: 0 },
-      { name: "Cornetto di plastica", desc: "Attira le monete vicine. +10% mance.", cost: 60 },
-      { name: "Cornetto di corallo", desc: "Calamita più forte. +20% mance.", cost: 220 },
-      { name: "Cornetto d'oro", desc: "Monete da lontano. +30% mance.", cost: 520 },
-      { name: "Corno e ferro di cavallo", desc: "Attira tutto. +45% mance.", cost: 1150 },
-      { name: "Il cornetto gigante", desc: "Quello del nonno. +60% mance.", cost: 2200 },
+      { name: "Pinne vuote", desc: "Nessun potere, solo freddo.", cost: 0 },
+      { name: "Sassolino liscio", desc: "Attira i pesci vicini. +10% pesci.", cost: 60 },
+      { name: "Ciottolo lucido", desc: "Calamita più forte. +20% pesci.", cost: 220 },
+      { name: "Sasso a cuore", desc: "Pesci da lontano. +30% pesci.", cost: 520 },
+      { name: "Geode di ghiaccio", desc: "Attira tutto. +45% pesci.", cost: 1150 },
+      { name: "La pietra del nonno", desc: "Ha visto l'aurora. +60% pesci.", cost: 2200 },
     ],
   },
 ];
@@ -77,52 +76,57 @@ export const UPGRADES: Upgrade[] = [
 export type Levels = Record<UpKey, number>;
 
 // statistiche per livello
-export const RAMP_DROP = [9, 15, 23, 36, 52, 72]; // dislivello della rampa (m)
+export const RAMP_DROP = [9, 15, 23, 36, 52, 72]; // dislivello dello scivolo (m)
 export const RAMP_EXIT = [8, 10, 12, 14, 16, 18]; // angolo di uscita (gradi)
-export const BROOM_LIFT = [0.024, 0.029, 0.034, 0.039, 0.045, 0.052]; // rotazione della velocità per m/s
-export const BROOM_DRAG = [0.0028, 0.0021, 0.00155, 0.00115, 0.0008, 0.00055]; // resistenza base
-export const BROOM_PITCH = [1.7, 1.85, 2.0, 2.15, 2.3, 2.5]; // rad/s
+export const WING_LIFT = [0.024, 0.029, 0.034, 0.039, 0.045, 0.052]; // rotazione della velocità per m/s
+export const WING_DRAG = [0.0028, 0.0021, 0.00155, 0.00115, 0.0008, 0.00055]; // resistenza base
+export const WING_PITCH = [1.7, 1.85, 2.0, 2.15, 2.3, 2.5]; // rad/s
 export const BOOST_THRUST = [0, 9, 11, 13, 16, 20]; // m/s²
 export const BOOST_FUEL = [0, 0.9, 1.3, 1.8, 2.4, 3.2]; // secondi
-export const SOCKS = [0, 2, 3, 4, 6, 8];
+export const BUCKETS = [0, 2, 3, 4, 6, 8];
 export const MAGNET = [0, 3, 5, 8, 11, 15]; // raggio (m)
 export const BONUS = [0, 0.1, 0.2, 0.3, 0.45, 0.6];
 
-// guadagni (punti)
+// guadagni (pesci)
 export const PAY = {
   perMeter: 0.22,
   perAltitude: 0.45, // per metro di quota massima sopra il terreno
   perKmh: 0.18, // per km/h di velocità massima
   perSecond: 1.2, // per secondo in aria
-  coin: 2, // moneta da 2 euro
-  chimney: 30, // pizza nel panaro
-  roof: 8, // pizza sul terrazzo
+  fish: 2, // pesciolino preso al volo
+  nest: 30, // krill nel nido
+  igloo: 8, // krill sull'igloo
+  seal: 6, // rimbalzo su una foca
 };
 
 // tappe del viaggio: bonus la prima volta che le superi
 export type Milestone = { x: number; name: string; bonus: number };
 export const MILESTONES: Milestone[] = [
-  { x: 150, name: "Il limoneto", bonus: 15 },
-  { x: 400, name: "Il campanile", bonus: 30 },
-  { x: 800, name: "San Gregorio Armeno", bonus: 60 },
-  { x: 1300, name: "Il lungomare", bonus: 100 },
-  { x: 2000, name: "Posillipo", bonus: 150 },
-  { x: 2800, name: "L'acquedotto", bonus: 220 },
-  { x: 3600, name: "Il Maschio Angioino", bonus: 300 },
-  { x: 4300, name: "Castel dell'Ovo", bonus: 400 },
-  { x: GOAL, name: "Piazza del Plebiscito", bonus: 0 },
+  { x: 150, name: "Le foche pigre", bonus: 15 },
+  { x: 400, name: "Il pupazzo di ghiaccio", bonus: 30 },
+  { x: 800, name: "La stazione meteo", bonus: 60 },
+  { x: 1300, name: "Il lago gelato", bonus: 100 },
+  { x: 2000, name: "Il ghiacciaio", bonus: 150 },
+  { x: 2800, name: "L'arco di ghiaccio", bonus: 220 },
+  { x: 3600, name: "La baia delle balene", bonus: 300 },
+  { x: 4300, name: "Il faro dei ghiacci", bonus: 400 },
+  { x: GOAL, name: "La Montagna dell'Aurora", bonus: 0 },
 ];
 
-// calendario: run 1 = 1 dicembre, il concerto di Capodanno è il 31 dicembre (run 31)
+// calendario: ogni volo è un giorno; l'aurora si accende la notte del giorno 31
 export const DEADLINE = 31;
-const MESI = ["dicembre", "gennaio"];
 export function dateOf(run: number): string {
-  const d = run - 1; // giorni dopo il 1 dicembre
-  if (d < 31) return `${d + 1} ${MESI[0]}`;
-  if (d < 62) return `${d - 30} ${MESI[1]}`;
   return `giorno ${run}`;
 }
+export function dayLabel(run: number): string {
+  return `Giorno ${run}`;
+}
 
-export function lire(pt: number): string {
-  return `€ ${String(Math.round(pt) * LIRE).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
+// obiettivo del giorno: la prossima tappa oltre il record
+export function dailyGoal(best: number): Milestone | undefined {
+  return MILESTONES.find((m) => m.x > best);
+}
+
+export function fish(pt: number): string {
+  return `${String(Math.round(pt)).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} 🐟`;
 }

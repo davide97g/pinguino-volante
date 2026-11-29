@@ -1,6 +1,6 @@
 // Effetti e musica generati con Web Audio: nessun file audio esterno.
-// Musica: una tarantella originale in La minore (mandolino col tremolo, tamburello, basso),
-// e nel laboratorio la stessa melodia lenta su un carillon.
+// Musica: una marcetta originale in Re maggiore, "Pinne al vento" (glockenspiel, basso saltellante,
+// spazzole), e in officina e nel titolo la stessa melodia lenta su un carillon di ghiaccio.
 
 let ctx: AudioContext | null = null;
 let master: GainNode;
@@ -10,12 +10,12 @@ let noiseBuf: AudioBuffer;
 let muted = false;
 const VOL = 0.55;
 try {
-  muted = localStorage.getItem("pizza-volante-muted") === "1";
+  muted = localStorage.getItem("pinguino-volante-muted") === "1";
 } catch {
   /* niente */
 }
 
-// vento e botti: rumori continui regolati ogni frame
+// vento, razzi e scivolata: rumori continui regolati ogni frame
 let wind: { g: GainNode; f: BiquadFilterNode } | null = null;
 let fire: { g: GainNode; f: BiquadFilterNode } | null = null;
 let slide: { g: GainNode; f: BiquadFilterNode } | null = null;
@@ -62,7 +62,7 @@ export function initAudio() {
 export function toggleMute() {
   muted = !muted;
   try {
-    localStorage.setItem("pizza-volante-muted", muted ? "1" : "0");
+    localStorage.setItem("pinguino-volante-muted", muted ? "1" : "0");
   } catch {
     /* niente */
   }
@@ -128,7 +128,7 @@ export const sfx = {
     tone(sfxBus, "triangle", hz(84), hz(84), t, 0.05, 0.15);
   },
   buy() {
-    // registratore di cassa: "ka-ching"
+    // "ka-ching" con un tintinnio di ghiaccio
     const t = now();
     noise(sfxBus, t, 0.06, 0.4, "bandpass", 2500, 2);
     tone(sfxBus, "square", hz(88), hz(88), t + 0.07, 0.08, 0.08);
@@ -148,7 +148,7 @@ export const sfx = {
     noise(sfxBus, t, 0.5, 0.35, "bandpass", 900, 1.2);
     tone(sfxBus, "sine", 300, 900, t, 0.35, 0.12);
   },
-  // fischio + scoppio del raudo all'accensione dei botti
+  // fischio + vampata all'accensione del razzo
   ignite() {
     const t = now();
     tone(sfxBus, "sine", 2400, 1200, t, 0.25, 0.08);
@@ -170,12 +170,12 @@ export const sfx = {
     tone(sfxBus, "square", hz(b), hz(b), t, 0.05, 0.06);
     tone(sfxBus, "square", hz(b + 5), hz(b + 5), t + 0.05, 0.12, 0.06);
   },
-  panettone() {
+  star() {
     const t = now();
     [0, 4, 7, 11, 14].forEach((s, i) => tone(sfxBus, "triangle", hz(72 + s), hz(72 + s), t + i * 0.035, 0.18, 0.12));
   },
-  crow() {
-    // gracchio: sega dentata che cala, due volte
+  skua() {
+    // lo strillo dello skua: sega dentata che cala, due volte
     const t = now();
     for (const k of [0, 0.14]) {
       tone(sfxBus, "sawtooth", 700, 380, t + k, 0.12, 0.14);
@@ -188,14 +188,16 @@ export const sfx = {
     tone(sfxBus, "sine", 800, 300, t, 0.25, 0.12);
     noise(sfxBus, t, 0.2, 0.15, "bandpass", 1500, 2);
   },
-  chimney() {
-    // centro! campanelle
+  nest() {
+    // centro! campanelle e il pulcino contento
     const t = now();
     [0, 4, 7, 12, 16].forEach((s, i) => {
       tone(sfxBus, "sine", hz(84 + s), hz(84 + s), t + i * 0.06, 0.6, 0.12);
       tone(sfxBus, "sine", hz(96 + s), hz(96 + s), t + i * 0.06, 0.3, 0.04);
     });
-    noise(sfxBus, t, 0.15, 0.2, "lowpass", 600); // tonfo nel camino
+    noise(sfxBus, t, 0.15, 0.2, "lowpass", 600); // tonfo nel nido
+    tone(sfxBus, "sine", hz(93), hz(98), t + 0.3, 0.08, 0.06);
+    tone(sfxBus, "sine", hz(95), hz(100), t + 0.42, 0.08, 0.06);
   },
   roof() {
     const t = now();
@@ -215,7 +217,7 @@ export const sfx = {
     const t = now();
     noise(sfxBus, t, 0.6, 0.7, "lowpass", 900);
     tone(sfxBus, "sine", 160, 40, t, 0.4, 0.5);
-    // "ahia!" stilizzato: due note che scendono
+    // "uff!" stilizzato: due note che scendono
     tone(sfxBus, "triangle", hz(81), hz(76), t + 0.12, 0.18, 0.1);
     tone(sfxBus, "triangle", hz(76), hz(69), t + 0.3, 0.3, 0.1);
   },
@@ -244,30 +246,51 @@ export const sfx = {
     });
     for (let i = 0; i < 8; i++) noise(sfxBus, t + 1.3 + i * 0.18, 0.4, 0.3, "lowpass", 800 + Math.random() * 1200);
   },
-  firework() {
+  sparkle() {
+    // scintilla dell'aurora: arpeggio cristallino che sale
     const t = now();
-    tone(sfxBus, "sine", 600, 2400, t, 0.5, 0.04);
-    noise(sfxBus, t + 0.5, 0.6, 0.45, "lowpass", 1200);
-    for (let i = 0; i < 6; i++) noise(sfxBus, t + 0.6 + Math.random() * 0.5, 0.03, 0.15, "highpass", 5000);
+    const base = 79 + Math.floor(Math.random() * 3) * 2;
+    [0, 4, 7, 11, 14].forEach((s, i) => tone(sfxBus, "sine", hz(base + s), hz(base + s), t + i * 0.05, 0.7, 0.05));
+    noise(sfxBus, t, 0.5, 0.06, "highpass", 7000);
+  },
+  seal() {
+    // la foca fa da molla: "boing" e un muggito sorpreso
+    const t = now();
+    tone(sfxBus, "sine", 140, 520, t, 0.22, 0.35);
+    tone(sfxBus, "triangle", 260, 360, t + 0.02, 0.18, 0.1);
+    tone(sfxBus, "sawtooth", 180, 150, t + 0.12, 0.2, 0.05);
+  },
+  skip() {
+    // sasso sull'acqua
+    const t = now();
+    noise(sfxBus, t, 0.12, 0.35, "bandpass", 1800, 1.5);
+    tone(sfxBus, "sine", 900, 1400, t, 0.08, 0.08);
+  },
+  splash() {
+    const t = now();
+    noise(sfxBus, t, 0.6, 0.5, "lowpass", 1400);
+    noise(sfxBus, t + 0.05, 0.4, 0.25, "bandpass", 3000, 1);
+    tone(sfxBus, "sine", 300, 80, t, 0.3, 0.25);
   },
 };
 
 // ---------- musica ----------
-// Tarantella originale in La minore, 6/8: sei crome per battuta, 16 battute.
+// "Pinne al vento", marcetta originale in Re maggiore, 4/4: otto crome per battuta, 16 battute.
 const PROG = [
   // basso per battuta (midi) + accordo
-  [45, [57, 60, 64]], [45, [57, 60, 64]], [40, [56, 59, 64]], [40, [56, 59, 64]],
-  [45, [57, 60, 64]], [45, [57, 60, 64]], [40, [56, 59, 62]], [45, [57, 60, 64]],
-  [50, [57, 62, 65]], [50, [57, 62, 65]], [45, [57, 60, 64]], [45, [57, 60, 64]],
-  [47, [59, 62, 65]], [40, [56, 59, 64]], [40, [56, 59, 62]], [45, [57, 60, 64]],
+  [50, [62, 66, 69]], [45, [61, 64, 69]], [47, [62, 66, 71]], [43, [62, 67, 71]],
+  [50, [62, 66, 69]], [45, [61, 64, 69]], [43, [62, 67, 71]], [45, [61, 64, 69]],
+  [47, [62, 66, 71]], [43, [62, 67, 71]], [50, [62, 66, 69]], [45, [61, 64, 69]],
+  [43, [62, 67, 71]], [45, [61, 64, 67]], [50, [62, 66, 69]], [50, [62, 66, 69]],
 ] as [number, number[]][];
 // melodia: -1 pausa, 0 = tieni la nota di prima
 const MEL = [
-  76, 0, 72, 69, 72, 76,  81, 0, 0, 79, 77, 76,  74, 0, 71, 68, 71, 74,  76, 0, 0, 0, 0, -1,
-  76, 0, 72, 69, 72, 76,  81, 0, 83, 84, 83, 81,  80, 0, 76, 74, 71, 68,  69, 0, 0, 0, 0, -1,
-  77, 0, 74, 69, 74, 77,  81, 0, 0, 77, 76, 74,  76, 0, 72, 69, 72, 76,  81, 0, 79, 77, 76, 72,
-  74, 0, 71, 74, 77, 74,  76, 0, 0, 72, 71, 68,  71, 0, 74, 71, 68, 64,  69, 0, 0, 0, 0, -1,
+  74, 0, 78, 81, 86, 0, 81, 78,  76, 0, 73, 76, 81, 0, 0, -1,  78, 0, 74, 78, 83, 0, 81, 78,  79, 0, 0, 76, 74, 0, -1, -1,
+  74, 0, 78, 81, 86, 0, 88, 86,  85, 0, 81, 0, 76, 0, 73, 76,  79, 0, 83, 81, 79, 0, 78, 76,  76, 0, 0, 0, 73, 0, -1, -1,
+  71, 0, 74, 78, 83, 0, 0, 81,  79, 0, 76, 79, 83, 0, 0, -1,  78, 0, 74, 78, 81, 0, 0, 78,  76, 0, 73, 76, 81, 0, 0, -1,
+  79, 81, 83, 0, 86, 0, 83, 79,  81, 0, 76, 0, 73, 76, 79, 0,  78, 0, 74, 0, 69, 0, 74, 78,  74, 0, 0, 0, 0, 0, -1, -1,
 ];
+const BAR = 8;
 
 type Mode = "off" | "title" | "shop" | "fly";
 let mode: Mode = "off";
@@ -275,49 +298,50 @@ let timer = 0;
 let nextT = 0;
 let stepN = 0;
 
-function mandolin(m: number, t: number, len: number, vol: number) {
-  // tremolo: note ripetute veloci con un pizzico di rumore
-  const n = Math.max(1, Math.round(len / 0.045));
-  for (let i = 0; i < n; i++) {
-    const tt = t + i * 0.045;
-    tone(musicBus, "triangle", hz(m), hz(m), tt, 0.07, vol * (i === 0 ? 1 : 0.6));
-    tone(musicBus, "square", hz(m + 12), hz(m + 12), tt, 0.03, vol * 0.12);
-  }
+function glock(m: number, t: number, len: number, vol: number) {
+  // glockenspiel: attacco secco, coda breve, armonica alta stonata di poco
+  tone(musicBus, "triangle", hz(m), hz(m), t, Math.min(0.5, len + 0.12), vol);
+  tone(musicBus, "sine", hz(m + 12) * 1.004, hz(m + 12), t, 0.18, vol * 0.4);
+  tone(musicBus, "sine", hz(m + 24), hz(m + 24), t, 0.06, vol * 0.15);
 }
 
 function bell(m: number, t: number, vol: number) {
-  tone(musicBus, "sine", hz(m + 12), hz(m + 12), t, 1.1, vol);
-  tone(musicBus, "sine", hz(m + 24) * 1.003, hz(m + 24), t, 0.4, vol * 0.25);
+  tone(musicBus, "sine", hz(m), hz(m), t, 1.2, vol);
+  tone(musicBus, "sine", hz(m + 12) * 1.003, hz(m + 12), t, 0.5, vol * 0.3);
+  tone(musicBus, "sine", hz(m + 19), hz(m + 19), t, 0.25, vol * 0.08);
 }
 
 function schedule() {
   if (!ctx) return;
   const fast = mode === "fly";
-  const e = fast ? 0.105 : mode === "title" ? 0.16 : 0.2; // durata di una croma
+  const e = fast ? 0.12 : mode === "title" ? 0.19 : 0.23; // durata di una croma
   while (nextT < ctx.currentTime + 0.3) {
     const t = nextT;
-    const bar = Math.floor(stepN / 6) % PROG.length;
-    const sub = stepN % 6;
+    const bar = Math.floor(stepN / BAR) % PROG.length;
+    const sub = stepN % BAR;
     const [bass, chord] = PROG[bar];
     const m = MEL[stepN % MEL.length];
     // lunghezza della nota: conta gli "0" che seguono
     let len = 1;
     while (MEL[(stepN + len) % MEL.length] === 0 && len < 6) len++;
     if (fast) {
-      if (sub === 0 || sub === 3) {
-        tone(musicBus, "triangle", hz(bass), hz(bass), t, e * 2.5, 0.45);
-        tone(musicBus, "sine", hz(bass - 12), hz(bass - 12), t, e * 2, 0.35);
+      // basso saltellante: fondamentale sui battiti 1 e 3, quinta sul 2 e 4
+      if (sub % 2 === 0) {
+        const b = sub === 0 || sub === 4 ? bass : bass + 7;
+        tone(musicBus, "triangle", hz(b), hz(b), t, e * 1.6, 0.42);
+        tone(musicBus, "sine", hz(b - 12), hz(b - 12), t, e * 1.4, 0.3);
       }
-      if (sub === 1 || sub === 2 || sub === 4 || sub === 5)
-        for (const c of chord) tone(musicBus, "square", hz(c), hz(c), t, e * 0.6, 0.018);
-      // tamburello
-      noise(musicBus, t, sub === 0 || sub === 3 ? 0.12 : 0.05, sub === 0 || sub === 3 ? 0.18 : 0.08, "highpass", 6500);
-      if (sub === 0 || sub === 3) noise(musicBus, t, 0.08, 0.2, "lowpass", 220);
-      if (m > 0) mandolin(m + 12, t, e * len * 0.9, 0.09);
+      // accordi in levare
+      if (sub % 2 === 1) for (const c of chord) tone(musicBus, "square", hz(c), hz(c), t, e * 0.5, 0.014);
+      // spazzole e grancassa
+      noise(musicBus, t, 0.05, sub % 2 ? 0.05 : 0.09, "highpass", 7000);
+      if (sub === 0 || sub === 4) noise(musicBus, t, 0.09, 0.22, "lowpass", 180);
+      if (sub === 2 || sub === 6) noise(musicBus, t, 0.08, 0.12, "bandpass", 2200, 0.8);
+      if (m > 0) glock(m, t, e * len * 0.8, 0.11);
     } else {
-      if (sub === 0) tone(musicBus, "sine", hz(bass), hz(bass), t, e * 5, 0.3);
-      if (sub === 3) for (const c of chord) tone(musicBus, "sine", hz(c), hz(c), t, e * 2.5, 0.04);
-      if (m > 0) bell(m, t, mode === "title" ? 0.11 : 0.08);
+      if (sub === 0) tone(musicBus, "sine", hz(bass), hz(bass), t, e * 7, 0.3);
+      if (sub === 4) for (const c of chord) tone(musicBus, "sine", hz(c), hz(c), t, e * 3.5, 0.035);
+      if (m > 0) bell(m, t, mode === "title" ? 0.1 : 0.075);
     }
     stepN++;
     nextT += e;

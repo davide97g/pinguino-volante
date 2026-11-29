@@ -1,18 +1,18 @@
-// Fisica della Vespa volante: rampa (perlina su una curva), volo (planata con stallo), atterraggio e scivolata.
+// Fisica del pinguino: scivolo (perlina su una curva), volo (planata con stallo), atterraggio, foche, acqua e scivolata.
 // Niente rendering qui: lo usa anche tools/tune.ts per bilanciare il gioco.
 import {
   BOOST_FUEL,
   BOOST_THRUST,
-  BROOM_DRAG,
-  BROOM_LIFT,
-  BROOM_PITCH,
+  WING_DRAG,
+  WING_LIFT,
+  WING_PITCH,
   G,
   TIME_SCALE,
   RAMP_DROP,
   RAMP_EXIT,
   type Levels,
 } from "./config";
-import { ground, isIce, slope } from "./world";
+import { ground, isIce, isWater, SEAL_H, SEAL_W, slope, type Seal } from "./world";
 
 export type Ramp = { pts: { x: number; y: number; s: number }[]; len: number; lipY: number; topX: number; topY: number };
 
@@ -72,7 +72,9 @@ export type Flyer = {
   bounces: number;
   stall: boolean;
   lastImpact: number; // velocità normale all'ultimo impatto (per gli effetti)
-  impactKind: "" | "bounce" | "slide" | "crash";
+  impactKind: "" | "bounce" | "slide" | "crash" | "seal" | "skip" | "splash";
+  sealsHit: number[]; // indici delle foche già usate in questo volo
+  lastSeal: number;
   aoa: number;
 };
 
@@ -89,7 +91,7 @@ export function newFlyer(lv: Levels, ramp: Ramp): Flyer {
     th: p.ang,
     s: 0,
     vs: 0.5,
-    fuel: BOOST_FUEL[lv.botti],
+    fuel: BOOST_FUEL[lv.razzi],
     boosting: false,
     t: 0,
     air: 0,
@@ -102,17 +104,19 @@ export function newFlyer(lv: Levels, ramp: Ramp): Flyer {
     lastImpact: 0,
     impactKind: "",
     aoa: 0,
+    sealsHit: [],
+    lastSeal: -1,
   };
 }
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const STALL = 0.42;
 
-export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number, lift = 0) {
+export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number, lift = 0, seals: Seal[] = []) {
   f.impactKind = "";
   if (f.phase === "stop") return;
   f.t += dt;
-  const thrust = BOOST_THRUST[lv.botti];
+  const thrust = BOOST_THRUST[lv.razzi];
   f.boosting = inp.boost && f.fuel > 0 && thrust > 0;
   if (f.boosting) f.fuel = Math.max(0, f.fuel - dt / TIME_SCALE);
 
@@ -136,7 +140,7 @@ export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number, l
 
   if (f.phase === "air") {
     f.air += dt;
-    f.th = Math.max(-1.45, Math.min(1.3, f.th + (inp.pitch * BROOM_PITCH[lv.scopa] * dt) / TIME_SCALE));
+    f.th = Math.max(-1.45, Math.min(1.3, f.th + (inp.pitch * WING_PITCH[lv.ali] * dt) / TIME_SCALE));
     let v = Math.hypot(f.vx, f.vy);
     let phi = Math.atan2(f.vy, f.vx);
     const a = wrap(f.th - phi);
@@ -145,30 +149,32 @@ export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number, l
     // oltre lo stallo la portanza crolla
     const eff = abs < STALL ? a : Math.sign(a) * Math.max(0.05, STALL - (abs - STALL) * 0.9);
     f.stall = abs > STALL + 0.08 || v < 6;
-    let turn = Math.max(-2.2, Math.min(2.2, BROOM_LIFT[lv.scopa] * v * eff)) * dt;
+    let turn = Math.max(-2.2, Math.min(2.2, WING_LIFT[lv.ali] * v * eff)) * dt;
     if (Math.abs(turn) > abs) turn = a;
     phi += turn;
     // resistenza: base + indotta (più angolo = più freno)
-    v -= (BROOM_DRAG[lv.scopa] * v * v + 0.25 * a * a * v) * dt;
+    v -= (WING_DRAG[lv.ali] * v * v + 0.25 * a * a * v) * dt;
     f.vx = Math.cos(phi) * v;
     f.vy = Math.sin(phi) * v - G * dt + lift * dt;
     if (f.boosting) {
       f.vx += Math.cos(f.th) * thrust * dt;
       f.vy += Math.sin(f.th) * thrust * dt;
     }
-    // da ferma la scopa pende in giù
+    // da fermo il pinguino pende in giù
     if (v < 7) f.th += wrap(phi - f.th) * Math.min(1, (7 - v) * 0.25) * dt * 2;
     f.x += f.vx * dt;
     f.y += f.vy * dt;
     const gy = ground(f.x);
     f.maxAlt = Math.max(f.maxAlt, f.y - gy);
-    if (f.y <= gy) touchdown(f, gy);
+    if (f.vy < 0 && f.y - gy < SEAL_H + 0.4) sealBounce(f, seals, false);
+    if (f.y <= gy && f.phase === "air") touchdown(f, gy);
   } else if (f.phase === "ground") {
     const sl = Math.atan(slope(f.x));
     let vt = f.vx * Math.cos(sl) + f.vy * Math.sin(sl);
-    const mu = isIce(f.x) ? 0.03 : 0.45;
-    // la neve fresca frena tanto (il ghiaccio no)
-    const plow = isIce(f.x) ? 0.02 : 0.22;
+    const wet = isWater(f.x);
+    const mu = isIce(f.x) ? 0.03 : wet ? 0 : 0.45;
+    // la neve fresca frena tanto, il ghiaccio no, in acqua si nuota piano
+    const plow = isIce(f.x) ? 0.02 : wet ? 0.5 : 0.22;
     vt += (-G * Math.sin(sl) - Math.sign(vt) * mu * G * Math.cos(sl) - plow * vt) * dt;
     if (f.boosting) vt += thrust * 0.6 * dt;
     f.vx = vt * Math.cos(sl);
@@ -176,15 +182,20 @@ export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number, l
     f.x += f.vx * dt;
     f.y = ground(f.x);
     f.th += (sl - f.th) * Math.min(1, dt * 10);
-    // pigiando su si torna in aria se si va abbastanza veloci
-    if (inp.pitch > 0 && vt > 14) {
+    // scivolando contro una foca si salta
+    if (vt > 3) sealBounce(f, seals, true);
+    // pigiando su si torna in aria se si va abbastanza veloci (dall'acqua: il tuffo all'insù)
+    if (f.phase !== "ground") {
+      /* già in aria, dalla foca */
+    } else if (inp.pitch > 0 && vt > 14) {
       f.phase = "air";
       f.vy += 3;
       f.th = sl + 0.25;
+    } else {
+      if (Math.abs(vt) < 0.7) f.stopT += dt / TIME_SCALE;
+      else f.stopT = 0;
+      if (f.stopT > 0.35 || f.t > 400) f.phase = "stop";
     }
-    if (Math.abs(vt) < 0.7) f.stopT += dt / TIME_SCALE;
-    else f.stopT = 0;
-    if (f.stopT > 0.35 || f.t > 400) f.phase = "stop";
   }
   f.maxX = Math.max(f.maxX, f.x);
   f.maxV = Math.max(f.maxV, Math.hypot(f.vx, f.vy));
@@ -201,8 +212,19 @@ function touchdown(f: Flyer, gy: number) {
   f.y = gy;
   const nose = wrap(f.th - sl);
   f.lastImpact = -vn;
-  if (vn < -22 || nose < -0.9) {
-    // musata nella neve
+  if (isWater(f.x)) {
+    // sull'acqua: veloce e piatto si rimbalza come un sasso, altrimenti splash
+    if (vt > 16 && nose > -0.5 && vn > -26) {
+      vt *= 0.9;
+      vn = Math.max(3, -vn * 0.5);
+      f.impactKind = "skip";
+    } else {
+      vt *= 0.6;
+      vn = 0;
+      f.impactKind = "splash";
+    }
+  } else if (vn < -22 || nose < -0.9) {
+    // panciata nella neve
     vt *= 0.45;
     vn = -vn * 0.25;
     f.impactKind = "crash";
@@ -223,4 +245,24 @@ function touchdown(f: Flyer, gy: number) {
     f.vx = vt * tx;
     f.vy = vt * ty;
   } else f.y = gy + 0.05;
+}
+
+// foca: un materasso a molla. Una volta per foca per volo.
+function sealBounce(f: Flyer, seals: Seal[], sliding: boolean) {
+  for (let i = 0; i < seals.length; i++) {
+    const s = seals[i];
+    if (Math.abs(f.x - s.x) > SEAL_W || f.sealsHit.includes(i)) continue;
+    if (f.y - s.y > SEAL_H + 0.4) continue;
+    f.sealsHit.push(i);
+    f.lastSeal = i;
+    f.impactKind = "seal";
+    f.phase = "air";
+    f.y = Math.max(f.y, s.y + SEAL_H);
+    const v = Math.hypot(f.vx, f.vy);
+    f.vx = Math.max(f.vx, 0) * 1.04 + 1;
+    f.vy = sliding ? 7 + v * 0.25 : Math.max(-f.vy * 0.9, 9);
+    f.th = Math.max(f.th, 0.2);
+    f.stopT = 0;
+    return;
+  }
 }

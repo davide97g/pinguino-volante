@@ -3,20 +3,22 @@ import { drawRider, RIDER_LIFT, RIDER_UNIT } from "./rider";
 import {
   BONUS,
   BOOST_FUEL,
+  BUCKETS,
+  dailyGoal,
   dateOf,
+  dayLabel,
   DEADLINE,
+  fish,
   G,
   GOAL,
-  lire,
   MAGNET,
   MILESTONES,
   PAY,
   RAMP_DROP,
-  SOCKS,
   TIME_SCALE,
   UPGRADES,
   BOOST_THRUST,
-  BROOM_DRAG,
+  WING_DRAG,
   type Levels,
   type Milestone,
   type UpKey,
@@ -25,13 +27,16 @@ import {
   drawFar,
   drawGround,
   drawHills,
-  drawHouses,
+  drawIgloos,
   drawItems,
   drawLandmarks,
+  drawNight,
   drawRamp,
   drawRecordFlag,
+  drawSeals,
   drawSky,
-  drawTrees,
+  drawSpires,
+  drawWhales,
   label,
   star,
   sx,
@@ -40,26 +45,26 @@ import {
 } from "./scenery";
 import { board, player, setNick, submit, type Board } from "./scores";
 import { buildRamp, newFlyer, rampAt, step, type Flyer, type Ramp } from "./sim";
-import { buildHouses, buildItems, buildTrees, chimneyTop, ground, roofY, smokeTop, type House, type Item } from "./world";
+import { buildIgloos, buildItems, buildSeals, buildSpires, domeY, ground, isWater, nestTop, ventTop, WHALES, type Igloo, type Item } from "./world";
 
 // ---------- salvataggio ----------
 type Save = {
   money: number;
   lv: Levels;
-  run: number; // prossimo volo (1 = 1 dicembre)
+  run: number; // prossimo volo (1 = giorno 1)
   best: number;
   bestAlt: number;
   bestKmh: number;
   passed: number[];
   won: boolean;
   wonRun: number;
-  chimneys: number;
+  nests: number;
   playTime: number;
 };
-const KEY = "pizza-volante-save";
+const KEY = "pinguino-volante-save";
 const fresh = (): Save => ({
   money: 0,
-  lv: { rampa: 0, scopa: 0, botti: 0, calze: 0, cappello: 0 },
+  lv: { rampa: 0, ali: 0, razzi: 0, krill: 0, sasso: 0 },
   run: 1,
   best: 0,
   bestAlt: 0,
@@ -67,7 +72,7 @@ const fresh = (): Save => ({
   passed: [],
   won: false,
   wonRun: 0,
-  chimneys: 0,
+  nests: 0,
   playTime: 0,
 });
 function load(): Save {
@@ -129,28 +134,29 @@ let state: State = "title";
 let paused = false;
 let clock = 0;
 
-const houses = buildHouses();
-const trees = buildTrees();
-const houseBuckets = new Map<number, House[]>();
-for (const h of houses) {
+const igloos = buildIgloos();
+const spires = buildSpires();
+const seals = buildSeals();
+const iglooGrid = new Map<number, Igloo[]>();
+for (const h of igloos) {
   const b = Math.floor(h.x / 20);
   for (const k of [b - 1, b, b + 1]) {
-    if (!houseBuckets.has(k)) houseBuckets.set(k, []);
-    houseBuckets.get(k)!.push(h);
+    if (!iglooGrid.has(k)) iglooGrid.set(k, []);
+    iglooGrid.get(k)!.push(h);
   }
 }
-const housesNear = (x: number) => houseBuckets.get(Math.floor(x / 20)) || [];
+const igloosNear = (x: number) => iglooGrid.get(Math.floor(x / 20)) || [];
 
 let ramp: Ramp = buildRamp(save.lv.rampa);
 let f: Flyer = newFlyer(save.lv, ramp);
 let items: Item[] = [];
-type Sock = { x: number; y: number; vx: number; vy: number; rot: number; color: string };
-let socks: Sock[] = [];
-let socksLeft = 0;
-const DUST = "#e8dcc0";
-const SOCK_COLORS = ["#d23c3c", "#2f8f5b", "#e9c46a", "#3d6fb6"];
-type RunStats = { coins: number; chimney: number; roof: number; panettoni: number; crows: number; marks: Milestone[] };
-let stats: RunStats = { coins: 0, chimney: 0, roof: 0, panettoni: 0, crows: 0, marks: [] };
+type Bucket = { x: number; y: number; vx: number; vy: number; rot: number };
+let buckets: Bucket[] = [];
+let bucketsLeft = 0;
+const DUST = "#f2f8fc";
+const SPLASH = "#9fd8f5";
+type RunStats = { fish: number; nest: number; igloo: number; stars: number; skuas: number; seals: number; marks: Milestone[] };
+let stats: RunStats = { fish: 0, nest: 0, igloo: 0, stars: 0, skuas: 0, seals: 0, marks: [] };
 let endT = 0;
 let winNow = false;
 let dizzy = 0;
@@ -190,15 +196,15 @@ function emit(x: number, y: number, n: number, o: Partial<P> & { speed?: number;
 // testi che volano su
 type Pop = { x: number; y: number; text: string; color: string; life: number; size: number };
 const pops: Pop[] = [];
-function pop(x: number, y: number, text: string, color = "#f2c14e", size = 18) {
+function pop(x: number, y: number, text: string, color = "#ffd166", size = 18) {
   pops.push({ x, y, text, color, life: 1.4, size });
 }
-let banner = { text: "", sub: "", life: 0, color: "#f2c14e" };
-function showBanner(text: string, sub = "", color = "#f2c14e") {
+let banner = { text: "", sub: "", life: 0, color: "#ffd166" };
+function showBanner(text: string, sub = "", color = "#ffd166") {
   banner = { text, sub, life: 2.4, color };
 }
 
-// pulviscolo in coordinate schermo
+// neve che cade, in coordinate schermo
 const flakes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), z: 0.3 + Math.random() * 0.9, w: Math.random() * 6 }));
 
 // ---------- input ----------
@@ -263,7 +269,7 @@ holdButton("t-boost", (v) => {
   touch.boost = v;
   if (v && state === "ready") startRun();
 });
-holdButton("t-sock", (v) => {
+holdButton("t-drop", (v) => {
   if (v && state === "fly") dropQueued = true;
 });
 canvas.addEventListener("pointerdown", (e) => {
@@ -314,13 +320,13 @@ ui.nickForm.addEventListener("submit", (e) => {
 });
 ui.reset.hidden = save.run <= 1;
 ui.reset.addEventListener("click", () => {
-  if (!confirm("Ricominciare dal 1 dicembre? Perdi mance e potenziamenti.")) return;
+  if (!confirm("Ricominciare dal giorno 1? Perdi pesci e potenziamenti.")) return;
   save = fresh();
   persist();
   ui.reset.hidden = true;
   sfx.click();
 });
-if (isTouch) $("title-hint").textContent = "Tasti ▲▼ per inclinarti · BOTTI per la spinta · PIZZA nei panari";
+if (isTouch) $("title-hint").textContent = "Tasti ▲▼ per inclinarti · RAZZO per la spinta · KRILL ai pulcini";
 
 function renderBoard(el: HTMLElement, b: Board | null) {
   if (!b || !b.rows.length) {
@@ -334,39 +340,42 @@ function renderBoard(el: HTMLElement, b: Board | null) {
 void board(5).then((b) => renderBoard($("board-title"), b));
 
 const fmtNum = (n: number) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const fishTxt = (n: number) => `${fmtNum(n)} pesci`;
 
-// ---------- garage ----------
+// ---------- officina ----------
 const TIPS = [
-  "Consiglio: appena lasci la rampa tieni il muso un filo in su",
+  "Consiglio: appena lasci lo scivolo tieni il becco un filo in su",
   "Consiglio: picchia per prendere velocità, poi tira su piano",
-  "Consiglio: muso troppo in su = STALLO, e si cade",
-  "Consiglio: il fumo dei forni a legna ti spinge in alto",
-  "Consiglio: segui i puntini, quando il cerchio è verde lancia la pizza",
-  "Consiglio: le sfogliatelle ricaricano i botti",
-  "Consiglio: atterra dritto, di muso è una musata",
-  "Consiglio: i gabbiani frenano, passaci sopra",
+  "Consiglio: becco troppo in su = STALLO, e si cade",
+  "Consiglio: il vapore degli igloo e lo spruzzo delle balene ti spingono in alto",
+  "Consiglio: segui i puntini, quando il cerchio è verde lancia il krill",
+  "Consiglio: le stelle polari ricaricano i razzi",
+  "Consiglio: le foche sono materassi, rimbalzaci sopra",
+  "Consiglio: in acqua arriva veloce e piatto, e rimbalzi come un sasso",
+  "Consiglio: gli skua frenano, passaci sopra",
+  "Consiglio: atterra dritto, di becco è una panciata",
   "Consiglio: le tappe nuove pagano un bonus la prima volta",
 ];
 const ICONS: Record<UpKey, string> = {
-  rampa: `<svg viewBox="0 0 48 48"><path d="M4 40 L4 10 Q10 32 44 34 L44 40 Z" fill="#9a6b3f" stroke="#1c1426" stroke-width="3" stroke-linejoin="round"/><path d="M4 10 Q10 32 44 34" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 40V26M24 40V31M36 40V33" stroke="#1c1426" stroke-width="2.5"/></svg>`,
-  scopa: `<svg viewBox="0 0 48 48"><path d="M3 22 Q24 14 45 20 L26 8 Z" fill="#fbf3e4" stroke="#1c1426" stroke-width="3" stroke-linejoin="round"/><path d="M3 22 L14 16 L16 12 Z" fill="#2f8f5b"/><path d="M45 20 L34 14 L32 11 Z" fill="#c8443a"/><path d="M18 19 L20 40 M30 19 L26 40" stroke="#1c1426" stroke-width="2.5"/><circle cx="23" cy="42" r="4" fill="#7fcbb8" stroke="#1c1426" stroke-width="2.5"/></svg>`,
-  botti: `<svg viewBox="0 0 48 48"><path d="M24 4 L31 14 L31 32 L17 32 L17 14 Z" fill="#c8443a" stroke="#1c1426" stroke-width="3" stroke-linejoin="round"/><rect x="17" y="18" width="14" height="5" fill="#f2c14e"/><path d="M20 34 L17 44 M24 34 L24 46 M28 34 L31 44" stroke="#f2a33a" stroke-width="3" stroke-linecap="round"/></svg>`,
-  calze: `<svg viewBox="0 0 48 48"><rect x="5" y="14" width="38" height="24" rx="2" fill="#f3e2bf" stroke="#1c1426" stroke-width="3"/><path d="M5 20 H43" stroke="#1c1426" stroke-width="2"/><rect x="15" y="25" width="18" height="6" rx="1" fill="#c8443a"/><circle cx="34" cy="10" r="3" fill="#2f8f5b"/><path d="M14 10 Q20 4 26 10" fill="none" stroke="#c9c4cf" stroke-width="2.5" stroke-linecap="round"/></svg>`,
-  cappello: `<svg viewBox="0 0 48 48"><path d="M30 6 Q14 20 16 40 Q22 44 26 40 Q24 24 36 10 Z" fill="#c8443a" stroke="#1c1426" stroke-width="3" stroke-linejoin="round"/><path d="M14 38 Q20 46 28 40" fill="none" stroke="#f2c14e" stroke-width="3" stroke-linecap="round"/><path d="M27 14 Q22 20 21 28" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/></svg>`,
+  rampa: `<svg viewBox="0 0 48 48"><path d="M4 40 L4 10 Q10 32 44 34 L44 40 Z" fill="#e6f2fa" stroke="#0d1b2a" stroke-width="3" stroke-linejoin="round"/><path d="M4 10 Q10 32 44 34" fill="none" stroke="#8fd0f0" stroke-width="3"/><path d="M4 22H16M4 31H30" stroke="#7fa6c4" stroke-width="2"/></svg>`,
+  ali: `<svg viewBox="0 0 48 48"><path d="M6 36 Q10 12 44 6 Q40 14 42 18 Q34 20 36 26 Q26 28 26 34 Q16 34 6 36 Z" fill="#fdfdfb" stroke="#0d1b2a" stroke-width="3" stroke-linejoin="round"/><path d="M44 6 Q40 14 42 18 Q38 18 34 14 Z" fill="#3a4a63"/><path d="M14 32 Q20 22 34 14 M20 33 Q26 26 36 22" fill="none" stroke="#9fb8cc" stroke-width="2" stroke-linecap="round"/></svg>`,
+  razzi: `<svg viewBox="0 0 48 48"><path d="M24 4 L31 14 L31 32 L17 32 L17 14 Z" fill="#e94f37" stroke="#0d1b2a" stroke-width="3" stroke-linejoin="round"/><rect x="17" y="18" width="14" height="5" fill="#ffd166"/><path d="M20 34 L17 44 M24 34 L24 46 M28 34 L31 44" stroke="#5bc0eb" stroke-width="3" stroke-linecap="round"/></svg>`,
+  krill: `<svg viewBox="0 0 48 48"><path d="M10 16 H38 L34 42 H14 Z" fill="#5bc0eb" stroke="#0d1b2a" stroke-width="3" stroke-linejoin="round"/><path d="M12 16 Q24 4 36 16" fill="none" stroke="#0d1b2a" stroke-width="2.5"/><ellipse cx="24" cy="16" rx="13" ry="4" fill="#ff7b6b" stroke="#0d1b2a" stroke-width="2.5"/><path d="M18 26 H30" stroke="#fbf6ea" stroke-width="3"/></svg>`,
+  sasso: `<svg viewBox="0 0 48 48"><path d="M24 42 C6 30 4 16 14 11 C20 8 24 13 24 16 C24 13 28 8 34 11 C44 16 42 30 24 42 Z" fill="#9aa5b5" stroke="#0d1b2a" stroke-width="3" stroke-linejoin="round"/><path d="M14 17 Q16 13 20 14" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M38 6 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2 z" fill="#ffd166"/></svg>`,
 };
 
 function statLine(k: UpKey, l: number): string {
   switch (k) {
     case "rampa":
       return `${RAMP_DROP[l]} m di dislivello`;
-    case "scopa":
-      return `resistenza ${Math.round((BROOM_DRAG[l] / BROOM_DRAG[0]) * 100)}%`;
-    case "botti":
+    case "ali":
+      return `resistenza ${Math.round((WING_DRAG[l] / WING_DRAG[0]) * 100)}%`;
+    case "razzi":
       return l ? `${BOOST_FUEL[l].toFixed(1).replace(".", ",")} s di spinta, forza ${BOOST_THRUST[l]}` : "nessuna spinta";
-    case "calze":
-      return `${SOCKS[l]} pizze per volo`;
-    case "cappello":
-      return l ? `+${Math.round(BONUS[l] * 100)}% mance, calamita ${MAGNET[l]} m` : "nessun bonus";
+    case "krill":
+      return `${BUCKETS[l]} secchielli per volo`;
+    case "sasso":
+      return l ? `+${Math.round(BONUS[l] * 100)}% pesci, calamita ${MAGNET[l]} m` : "nessun bonus";
   }
 }
 
@@ -394,15 +403,15 @@ function buildCards() {
 buildCards();
 
 function renderShop() {
-  ui.money.textContent = lire(save.money);
+  ui.money.textContent = fish(save.money);
   const left = DEADLINE - save.run;
   ui.date.textContent =
     left > 0
-      ? `Volo del ${dateOf(save.run)} · mancano ${left} giorni al concerto di Capodanno`
+      ? `${dayLabel(save.run)} · mancano ${left} giorni alla notte dell'aurora`
       : left === 0
-        ? `${dateOf(save.run)}: stasera c'è il concerto!`
-        : `${dateOf(save.run)} · in ritardo di ${-left} giorni`;
-  if (save.won) ui.date.textContent = `Volo del ${dateOf(save.run)} · Pizza consegnata al Plebiscito! Ora vola più lontano.`;
+        ? `${dayLabel(save.run)}: stanotte si accende l'aurora!`
+        : `${dayLabel(save.run)} · l'aurora non aspetta, ma tu prova lo stesso`;
+  if (save.won) ui.date.textContent = `${dayLabel(save.run)} · Hai toccato l'aurora! Ora vola ancora più lontano.`;
   for (const u of UPGRADES) {
     const l = save.lv[u.key];
     const card = $(`card-${u.key}`);
@@ -412,11 +421,11 @@ function renderShop() {
     const desc = card.querySelector(".desc")!;
     const btn = card.querySelector("button")!;
     if (next) {
-      desc.innerHTML = `<b>${next.name}</b>: ${next.desc}<br><span style="opacity:.75">${statLine(u.key, l)} → ${statLine(u.key, l + 1)}</span>`;
-      btn.textContent = lire(next.cost);
+      desc.innerHTML = `<b>${next.name}</b>: ${next.desc}<br><span class="stat">${statLine(u.key, l)} → ${statLine(u.key, l + 1)}</span>`;
+      btn.textContent = fish(next.cost);
       btn.className = next.cost > save.money ? "poor" : "";
     } else {
-      desc.innerHTML = `${u.levels[l].desc}<br><span style="opacity:.75">${statLine(u.key, l)}</span>`;
+      desc.innerHTML = `${u.levels[l].desc}<br><span class="stat">${statLine(u.key, l)}</span>`;
       btn.textContent = "AL MASSIMO";
       btn.className = "max";
     }
@@ -434,8 +443,8 @@ function renderShop() {
     bar.append(t);
   }
   $("route-best").textContent = `Record: ${fmtNum(save.best)} m`;
-  const nx = MILESTONES.find((m) => m.x > save.best);
-  $("route-next").textContent = nx ? `Prossima tappa: ${nx.name} (${fmtNum(nx.x)} m)` : "Oltre Roma!";
+  const nx = dailyGoal(save.best);
+  $("route-next").textContent = nx ? `Obiettivo di oggi: ${nx.name} (${fmtNum(nx.x)} m)` : "Oltre l'aurora!";
   $("shop-hint").textContent = `${TIPS[(save.run - 1) % TIPS.length]}${isTouch ? "" : " · Tasti 1-5 per comprare, Spazio per volare"}`;
 }
 
@@ -473,7 +482,8 @@ function show(s: State) {
   ui.win.hidden = s !== "win";
   ui.touch.hidden = !(isTouch && (s === "ready" || s === "fly"));
   ($("pause-btn") as HTMLElement).hidden = !(s === "ready" || s === "fly");
-  ($("t-sock") as HTMLButtonElement).disabled = SOCKS[save.lv.calze] === 0;
+  ($("t-drop") as HTMLButtonElement).disabled = BUCKETS[save.lv.krill] === 0;
+  ($("t-boost") as HTMLButtonElement).hidden = BOOST_FUEL[save.lv.razzi] === 0;
   ($("t-boost") as HTMLButtonElement).disabled = false;
 }
 
@@ -505,10 +515,10 @@ function prepRun() {
   ramp = buildRamp(save.lv.rampa);
   f = newFlyer(save.lv, ramp);
   items = buildItems(save.run);
-  socks = [];
-  socksLeft = SOCKS[save.lv.calze];
-  stats = { coins: 0, chimney: 0, roof: 0, panettoni: 0, crows: 0, marks: [] };
-  for (const h of houses) h.served = 0;
+  buckets = [];
+  bucketsLeft = BUCKETS[save.lv.krill];
+  stats = { fish: 0, nest: 0, igloo: 0, stars: 0, skuas: 0, seals: 0, marks: [] };
+  for (const h of igloos) h.served = 0;
   endT = 0;
   winNow = false;
   dizzy = 0;
@@ -535,24 +545,24 @@ function startRun() {
 const befScale = () => Math.max(cam.k, Math.min(W, H) / 15);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-function sockHit(x0: number, y0: number, x1: number, y1: number): { kind: "chimney" | "roof" | "ground"; h?: House } | null {
-  for (const h of housesNear(x1)) {
-    const c = chimneyTop(h);
+function bucketHit(x0: number, y0: number, x1: number, y1: number): { kind: "nest" | "igloo" | "ground" | "water"; h?: Igloo } | null {
+  for (const h of igloosNear(x1)) {
+    const c = nestTop(h);
     if (y0 >= c.y && y1 < c.y) {
       const t = (y0 - c.y) / (y0 - y1 || 1);
       const xi = x0 + (x1 - x0) * t;
-      if (Math.abs(xi - c.x) < 1.4) return { kind: "chimney", h };
+      if (Math.abs(xi - c.x) < 1.4) return { kind: "nest", h };
     }
-    if (Math.abs(x1 - h.x) < h.w / 2 + 0.6 && y1 < roofY(h, x1) && y1 > h.base) return { kind: "roof", h };
+    if (Math.abs(x1 - h.x) < h.w / 2 + 0.3 && y1 < domeY(h, x1) && y1 > h.base) return { kind: "igloo", h };
   }
-  if (y1 < ground(x1)) return { kind: "ground" };
+  if (y1 < ground(x1)) return { kind: isWater(x1) ? "water" : "ground" };
   return null;
 }
 
-function dropSock() {
-  if (socksLeft <= 0 || f.phase === "ramp" || f.phase === "stop") return;
-  socksLeft--;
-  socks.push({ x: f.x, y: f.y - 0.5, vx: f.vx * 0.85, vy: f.vy * 0.85 - 2, rot: 0, color: SOCK_COLORS[socksLeft % 4] });
+function dropBucket() {
+  if (bucketsLeft <= 0 || f.phase === "ramp" || f.phase === "stop") return;
+  bucketsLeft--;
+  buckets.push({ x: f.x, y: f.y - 0.5, vx: f.vx * 0.85, vy: f.vy * 0.85 - 2, rot: 0 });
   sfx.drop();
 }
 
@@ -566,30 +576,34 @@ function updateFly(dt: number) {
   const boost = keys.has(" ") || keys.has("shift") || touch.boost;
   if (dropQueued) {
     dropQueued = false;
-    dropSock();
+    dropBucket();
   }
 
-  // colonne di fumo dei camini: spingono su
+  // vapore degli igloo e spruzzo delle balene: spingono su
   let lift = 0;
-  for (const h of housesNear(f.x)) {
-    if (!h.smoke) continue;
-    const c = smokeTop(h);
+  for (const h of igloosNear(f.x)) {
+    if (!h.steam) continue;
+    const c = ventTop(h);
     const dy = f.y - c.y;
     if (Math.abs(f.x - c.x) < 3.5 && dy > 0 && dy < 50) lift = Math.max(lift, 26 * (1 - dy / 50));
   }
-  if (lift > 0 && Math.random() < 0.3) emit(f.x, f.y - 0.5, 1, { color: "#d9def0", speed: 2, vy: 4, size: 6, max: 0.5, kind: "puff" });
+  for (const wx of WHALES) {
+    const dy = f.y - ground(wx);
+    if (Math.abs(f.x - (wx + 4)) < 4 && dy > 0 && dy < 44) lift = Math.max(lift, 34 * (1 - dy / 44));
+  }
+  if (lift > 0 && Math.random() < 0.3) emit(f.x, f.y - 0.5, 1, { color: "#eef6ff", speed: 2, vy: 4, size: 6, max: 0.5, kind: "puff" });
 
   const wasPhase = f.phase;
   const wasBoost = f.boosting;
   const hadFuel = f.fuel > 0;
-  step(f, save.lv, ramp, { pitch: (up ? 1 : 0) - (down ? 1 : 0), boost }, gdt, lift);
+  step(f, save.lv, ramp, { pitch: (up ? 1 : 0) - (down ? 1 : 0), boost }, gdt, lift, seals);
   if (f.boosting && !wasBoost) {
     sfx.ignite();
     shake = Math.max(shake, 0.25);
   }
-  if (hadFuel && f.fuel <= 0 && BOOST_FUEL[save.lv.botti] > 0) {
+  if (hadFuel && f.fuel <= 0 && BOOST_FUEL[save.lv.razzi] > 0) {
     sfx.fizzle();
-    pop(f.x, f.y + 2, "botti finiti", "#fbf3e4", 14);
+    pop(f.x, f.y + 2, "razzi finiti", "#f4f9fc", 14);
   }
   if (wasPhase === "ramp" && f.phase === "air") {
     sfx.launch();
@@ -600,17 +614,17 @@ function updateFly(dt: number) {
   const v = Math.hypot(f.vx, f.vy);
   // scie
   if (f.boosting) {
-    // marmitta: dietro e un po' sotto la sella
-    const tx = f.x - (Math.cos(f.th) * 1.3 - Math.sin(f.th) * 0.35) * sc;
-    const ty = f.y - (Math.sin(f.th) * 1.3 + Math.cos(f.th) * 0.35) * sc;
+    // ugello del razzo: dietro la schiena
+    const tx = f.x - (Math.cos(f.th) * 1.2 + Math.sin(f.th) * 0.3) * sc;
+    const ty = f.y - (Math.sin(f.th) * 1.2 - Math.cos(f.th) * 0.3) * sc;
     const back = f.th + Math.PI;
-    emit(tx, ty, 3, { color: Math.random() < 0.5 ? "#ffd27a" : "#ff7a3a", speed: 14, dir: back, spread: 0.7, vx: f.vx * 0.6, vy: f.vy * 0.6, size: 3, max: 0.35, kind: "spark" });
-    emit(tx, ty, 1, { color: "#ff4f6b", speed: 6, dir: back, spread: 1.6, vx: f.vx * 0.5, vy: f.vy * 0.5, size: 2.4, max: 0.6, grav: G, kind: "star" });
+    emit(tx, ty, 3, { color: Math.random() < 0.5 ? "#fff3b0" : "#7fd8ff", speed: 14, dir: back, spread: 0.7, vx: f.vx * 0.6, vy: f.vy * 0.6, size: 3, max: 0.35, kind: "spark" });
+    emit(tx, ty, 1, { color: "#ffffff", speed: 6, dir: back, spread: 1.6, vx: f.vx * 0.5, vy: f.vy * 0.5, size: 4, max: 0.6, kind: "puff" });
     if (Math.random() < 0.25) sfx.crackle();
   } else if (f.phase === "air" && v > 25 && Math.random() < 0.5) {
-    emit(f.x - Math.cos(f.th) * 2 * sc, f.y - Math.sin(f.th) * 2 * sc, 1, { color: "#fff6dc", speed: 0.5, size: 2, max: 0.5, kind: "dot" });
+    emit(f.x - Math.cos(f.th) * 2 * sc, f.y - Math.sin(f.th) * 2 * sc, 1, { color: "#ffffff", speed: 0.5, size: 2, max: 0.5, kind: "dot" });
   }
-  if (f.phase === "ground" && Math.abs(f.vx) > 2) emit(f.x, f.y, 2, { color: DUST, speed: Math.min(10, v * 0.3), dir: Math.PI * 0.7, spread: 0.8, size: 4, max: 0.5, grav: 8, kind: "puff" });
+  if (f.phase === "ground" && Math.abs(f.vx) > 2) emit(f.x, f.y, 2, { color: isWater(f.x) ? SPLASH : DUST, speed: Math.min(10, v * 0.3), dir: Math.PI * 0.7, spread: 0.8, size: 4, max: 0.5, grav: 8, kind: "puff" });
 
   // impatti
   if (f.impactKind === "crash") {
@@ -620,7 +634,7 @@ function updateFly(dt: number) {
     flashColor = "#fff";
     dizzy = 2.5;
     emit(f.x, f.y, 40, { color: DUST, speed: 12, dir: Math.PI / 2, spread: 2.4, size: 6, max: 1, grav: 12, kind: "puff" });
-    pop(f.x, f.y + 3, "MUSATA!", "#ff8a7a", 24);
+    pop(f.x, f.y + 3, "PANCIATA!", "#ff8a7a", 24);
   } else if (f.impactKind === "bounce") {
     sfx.bounce(f.lastImpact);
     shake = Math.max(shake, Math.min(0.5, f.lastImpact / 40));
@@ -628,64 +642,81 @@ function updateFly(dt: number) {
   } else if (f.impactKind === "slide") {
     sfx.bounce(4);
     emit(f.x, f.y, 10, { color: DUST, speed: 5, dir: Math.PI / 2, spread: 2, size: 4, max: 0.6, grav: 10, kind: "puff" });
+  } else if (f.impactKind === "seal") {
+    stats.seals++;
+    sfx.seal();
+    shake = Math.max(shake, 0.3);
+    hitstop = 0.06;
+    emit(f.x, f.y - 0.5, 14, { color: DUST, speed: 7, dir: Math.PI / 2, spread: 2, size: 4, max: 0.6, grav: 10, kind: "puff" });
+    pop(f.x, f.y + 2.5, `BOING! +${fishTxt(PAY.seal * (1 + BONUS[save.lv.sasso]))}`, "#bfe8ff", 20);
+  } else if (f.impactKind === "skip") {
+    sfx.skip();
+    shake = Math.max(shake, 0.2);
+    emit(f.x, f.y, 18, { color: SPLASH, speed: 8, dir: Math.PI / 2, spread: 1.6, size: 4, max: 0.7, grav: 14, kind: "puff" });
+    pop(f.x, f.y + 2.5, "RIMBALZO!", "#bfe8ff", 18);
+  } else if (f.impactKind === "splash") {
+    sfx.splash();
+    shake = Math.max(shake, 0.35);
+    emit(f.x, f.y, 36, { color: SPLASH, speed: 12, dir: Math.PI / 2, spread: 1.2, size: 5, max: 1, grav: 14, kind: "puff" });
+    pop(f.x, f.y + 3, "SPLASH!", "#bfe8ff", 22);
   }
   setFlight(f.phase === "ramp" ? f.vs : v, f.boosting, f.phase === "ground" ? v : f.phase === "ramp" ? f.vs * 0.6 : 0);
 
   // oggetti
-  const mag = MAGNET[save.lv.cappello];
+  const mag = MAGNET[save.lv.sasso];
   const bodyR = 1.2 * Math.min(2.2, sc);
   for (const it of items) {
     if (it.taken) continue;
-    if (it.kind === "crow") it.x += it.vx * gdt;
+    if (it.kind === "skua") it.x += it.vx * gdt;
     const dx = f.x - it.x;
     const dy = f.y + 0.4 - it.y;
     if (Math.abs(dx) > 30) continue;
     const d = Math.hypot(dx, dy);
-    if (it.kind === "coin" && mag && d < mag + bodyR && f.phase !== "ramp") {
+    if (it.kind === "fish" && mag && d < mag + bodyR && f.phase !== "ramp") {
       it.x += (dx / d) * Math.min(d, 40 * gdt);
       it.y += (dy / d) * Math.min(d, 40 * gdt);
     }
-    const r = it.kind === "coin" ? bodyR + 0.6 : it.kind === "panettone" ? bodyR + 1 : bodyR + 0.7;
+    const r = it.kind === "fish" ? bodyR + 0.6 : it.kind === "star" ? bodyR + 1 : bodyR + 0.7;
     if (d < r) {
       it.taken = true;
-      if (it.kind === "coin") {
-        stats.coins++;
-        sfx.coin(stats.coins);
-        emit(it.x, it.y, 6, { color: "#f2c14e", speed: 4, size: 2.5, max: 0.4, kind: "spark" });
-        pop(it.x, it.y + 1, "+2 €", "#f2c14e", 14);
-      } else if (it.kind === "panettone") {
-        stats.panettoni++;
-        sfx.panettone();
-        const maxF = BOOST_FUEL[save.lv.botti];
+      if (it.kind === "fish") {
+        stats.fish++;
+        sfx.coin(stats.fish);
+        emit(it.x, it.y, 6, { color: "#bfe0f2", speed: 4, size: 2.5, max: 0.4, kind: "spark" });
+        pop(it.x, it.y + 1, `+${PAY.fish}`, "#bfe8ff", 14);
+      } else if (it.kind === "star") {
+        stats.stars++;
+        sfx.star();
+        const maxF = BOOST_FUEL[save.lv.razzi];
         if (maxF > 0) {
           f.fuel = Math.min(maxF, f.fuel + maxF * 0.5);
-          pop(it.x, it.y + 2, "SFOGLIATELLA! botti +50%", "#ffe9a0", 18);
+          pop(it.x, it.y + 2, "STELLA POLARE! razzi +50%", "#fff1a0", 18);
         } else {
           const s = 1 + 8 / Math.max(8, v);
           f.vx *= s;
           f.vy *= s;
-          pop(it.x, it.y + 2, "SFOGLIATELLA! sprint", "#ffe9a0", 18);
+          pop(it.x, it.y + 2, "STELLA POLARE! sprint", "#fff1a0", 18);
         }
-        emit(it.x, it.y, 20, { color: "#ffe9a0", speed: 8, size: 3, max: 0.7, kind: "star" });
+        emit(it.x, it.y, 20, { color: "#fff1a0", speed: 8, size: 3, max: 0.7, kind: "star" });
         flash = 0.12;
-        flashColor = "#ffe9a0";
+        flashColor = "#fff1a0";
       } else {
-        stats.crows++;
-        sfx.crow();
+        stats.skuas++;
+        sfx.skua();
         f.vx *= 0.72;
         f.vy = f.vy * 0.72 - 2;
         f.th -= 0.3;
         shake = 0.45;
         hitstop = 0.12;
-        emit(it.x, it.y, 14, { color: "#2a2233", speed: 7, size: 4, max: 1.4, grav: 2, kind: "feather" });
-        pop(it.x, it.y + 2, "QUAA!", "#fbf3e4", 22);
+        emit(it.x, it.y, 14, { color: "#6b4f3a", speed: 7, size: 4, max: 1.4, grav: 2, kind: "feather" });
+        pop(it.x, it.y + 2, "SKRAA!", "#f4f9fc", 22);
       }
     }
   }
 
-  // calze in volo
-  for (let i = socks.length - 1; i >= 0; i--) {
-    const s = socks[i];
+  // secchielli di krill in volo
+  for (let i = buckets.length - 1; i >= 0; i--) {
+    const s = buckets[i];
     const x0 = s.x;
     const y0 = s.y;
     s.vy -= G * gdt;
@@ -693,29 +724,29 @@ function updateFly(dt: number) {
     s.x += s.vx * gdt;
     s.y += s.vy * gdt;
     s.rot += gdt * 6;
-    const hit = sockHit(x0, y0, s.x, s.y);
+    const hit = bucketHit(x0, y0, s.x, s.y);
     if (!hit) continue;
-    socks.splice(i, 1);
-    if (hit.kind === "chimney") {
-      stats.chimney++;
+    buckets.splice(i, 1);
+    if (hit.kind === "nest") {
+      stats.nest++;
       hit.h!.served = 2;
-      const c = chimneyTop(hit.h!);
-      sfx.chimney();
+      const c = nestTop(hit.h!);
+      sfx.nest();
       hitstop = 0.15;
       shake = Math.max(shake, 0.2);
-      emit(c.x, c.y, 30, { color: "#ffe27a", speed: 10, dir: Math.PI / 2, spread: 1.4, size: 3, max: 1, grav: 6, kind: "star" });
-      emit(c.x, c.y + 1, 12, { color: "#555a70", speed: 4, dir: Math.PI / 2, spread: 0.8, size: 7, max: 1, kind: "puff" });
-      pop(c.x, c.y + 3, `NEL PANARO! +${lire(PAY.chimney * (1 + BONUS[save.lv.cappello]))}`, "#ffe27a", 22);
-    } else if (hit.kind === "roof") {
-      stats.roof++;
+      emit(c.x, c.y, 30, { color: "#ffd166", speed: 10, dir: Math.PI / 2, spread: 1.4, size: 3, max: 1, grav: 6, kind: "star" });
+      emit(c.x, c.y + 1, 12, { color: "#ff7b6b", speed: 5, dir: Math.PI / 2, spread: 1.2, size: 2, max: 0.8, grav: 8, kind: "dot" });
+      pop(c.x, c.y + 3, `NEL NIDO! +${fishTxt(PAY.nest * (1 + BONUS[save.lv.sasso]))}`, "#ffd166", 22);
+    } else if (hit.kind === "igloo") {
+      stats.igloo++;
       if (!hit.h!.served) hit.h!.served = 1;
       sfx.roof();
       emit(s.x, s.y, 10, { color: DUST, speed: 5, dir: Math.PI / 2, spread: 2, size: 4, max: 0.6, grav: 8, kind: "puff" });
-      pop(s.x, s.y + 2, `sul terrazzo +${lire(PAY.roof * (1 + BONUS[save.lv.cappello]))}`, "#fbf3e4", 15);
+      pop(s.x, s.y + 2, `sull'igloo +${fishTxt(PAY.igloo * (1 + BONUS[save.lv.sasso]))}`, "#f4f9fc", 15);
     } else {
       sfx.miss();
-      emit(s.x, s.y, 8, { color: DUST, speed: 4, dir: Math.PI / 2, spread: 2, size: 4, max: 0.5, grav: 8, kind: "puff" });
-      pop(s.x, s.y + 2, "per strada", "#c9c1dc", 13);
+      emit(s.x, s.y, 8, { color: hit.kind === "water" ? SPLASH : DUST, speed: 4, dir: Math.PI / 2, spread: 2, size: 4, max: 0.5, grav: 8, kind: "puff" });
+      pop(s.x, s.y + 2, hit.kind === "water" ? "in mare" : "nella neve", "#c9d8e8", 13);
     }
   }
 
@@ -727,13 +758,13 @@ function updateFly(dt: number) {
         if (!save.won) {
           winNow = true;
           sfx.win();
-          showBanner("PIAZZA DEL PLEBISCITO!", "Pizza consegnata, Gennarì!", "#f2c14e");
-          for (let i = 0; i < 6; i++) setTimeout(() => fireworks(), i * 350);
-        } else showBanner("PLEBISCITO", "di nuovo!", "#f2c14e");
+          showBanner("L'AURORA!", "Pino ce l'ha fatta!", "#7dffb5");
+          for (let i = 0; i < 6; i++) setTimeout(() => sparkle(), i * 350);
+        } else showBanner("L'AURORA", "di nuovo!", "#7dffb5");
       } else {
         const first = !save.passed.includes(m.x);
         sfx.milestone();
-        showBanner(m.name.toUpperCase(), first ? `prima volta: +${lire(m.bonus)}` : `${fmtNum(m.x)} m`, first ? "#f2c14e" : "#fbf3e4");
+        showBanner(m.name.toUpperCase(), first ? `prima volta: +${fishTxt(m.bonus)}` : `${fmtNum(m.x)} m`, first ? "#ffd166" : "#f4f9fc");
       }
     }
   }
@@ -746,13 +777,14 @@ function updateFly(dt: number) {
   }
 }
 
-function fireworks() {
+// scintille dell'aurora: esplosioni di luce verde, azzurra e viola
+function sparkle() {
   const x = (state === "win" ? GOAL : f.x) + (Math.random() - 0.3) * 50;
   const y = ground(x) + 30 + Math.random() * 35;
-  const col = ["#f2c14e", "#ff6b6b", "#7ad0ff", "#a6ff8a", "#ff9ff3"][Math.floor(Math.random() * 5)];
-  emit(x, y, 60, { color: col, speed: 22, size: 4, max: 1.6, grav: 4, kind: "spark" });
-  emit(x, y, 12, { color: "#fff6dc", speed: 10, size: 3, max: 1.2, grav: 3, kind: "star" });
-  sfx.firework();
+  const col = ["#7dffb5", "#7ad0ff", "#c89bff", "#fff1a0", "#9bffe8"][Math.floor(Math.random() * 5)];
+  emit(x, y, 50, { color: col, speed: 18, size: 4, max: 1.8, grav: 2, kind: "spark" });
+  emit(x, y, 12, { color: "#ffffff", speed: 8, size: 3, max: 1.4, grav: 1, kind: "star" });
+  sfx.sparkle();
 }
 
 // ---------- fine volo ----------
@@ -764,7 +796,7 @@ function endRun(quit: boolean) {
   const kmh = Math.round(f.maxV * 3.6 * TIME_SCALE);
   const dist = Math.max(0, Math.round(f.maxX));
   const alt = Math.round(f.maxAlt);
-  const bonus = BONUS[save.lv.cappello];
+  const bonus = BONUS[save.lv.sasso];
   const newMarks = stats.marks.filter((m) => !save.passed.includes(m.x) && m.bonus > 0);
   const rows: { k: string; v: string; pt: number; rec?: boolean }[] = [
     { k: "Distanza", v: `${fmtNum(dist)} m`, pt: dist * PAY.perMeter, rec: dist > save.best },
@@ -772,12 +804,13 @@ function endRun(quit: boolean) {
     { k: "Velocità massima", v: `${kmh} km/h`, pt: kmh * PAY.perKmh, rec: kmh > save.bestKmh },
     { k: "Tempo in volo", v: `${air.toFixed(1).replace(".", ",")} s`, pt: air * PAY.perSecond },
   ];
-  if (stats.coins) rows.push({ k: "Monete da 2 €", v: `× ${stats.coins}`, pt: stats.coins * PAY.coin });
-  if (stats.chimney || stats.roof)
-    rows.push({ k: "Pizze consegnate", v: `${stats.chimney} nel panaro, ${stats.roof} sul terrazzo`, pt: stats.chimney * PAY.chimney + stats.roof * PAY.roof });
+  if (stats.fish) rows.push({ k: "Pesciolini al volo", v: `× ${stats.fish}`, pt: stats.fish * PAY.fish });
+  if (stats.seals) rows.push({ k: "Rimbalzi sulle foche", v: `× ${stats.seals}`, pt: stats.seals * PAY.seal });
+  if (stats.nest || stats.igloo)
+    rows.push({ k: "Krill consegnato", v: `${stats.nest} nel nido, ${stats.igloo} sull'igloo`, pt: stats.nest * PAY.nest + stats.igloo * PAY.igloo });
   let sub = rows.reduce((a, r) => a + r.pt, 0);
   if (bonus) {
-    rows.push({ k: "Bonus cappello", v: `+${Math.round(bonus * 100)}%`, pt: sub * bonus });
+    rows.push({ k: "Portafortuna", v: `+${Math.round(bonus * 100)}%`, pt: sub * bonus });
     sub *= 1 + bonus;
   }
   for (const m of newMarks) {
@@ -791,7 +824,7 @@ function endRun(quit: boolean) {
   save.bestAlt = Math.max(save.bestAlt, alt);
   save.bestKmh = Math.max(save.bestKmh, kmh);
   for (const m of stats.marks) if (!save.passed.includes(m.x)) save.passed.push(m.x);
-  save.chimneys += stats.chimney;
+  save.nests += stats.nest;
   save.playTime += f.t / TIME_SCALE + 10;
   const day = save.run;
   save.run++;
@@ -805,9 +838,9 @@ function endRun(quit: boolean) {
   // pannello
   const record = dist > 0 && rows[0].rec;
   ui.res.innerHTML =
-    `<h2>${quit ? "Volo interrotto" : record ? "Nuovo record!" : pick(OVER_LINES)}</h2><div class="small" style="color:#6a5a80;margin-bottom:6px">${dateOf(day)}${quit ? " · metà paga" : ""}</div>` +
-    rows.map((r) => `<div class="row${r.rec ? " rec" : ""}"><span>${r.k}<br><small>${r.v}${r.rec ? " · record!" : ""}</small></span><b>${lire(r.pt)}</b></div>`).join("") +
-    `<div class="row tot"><span>Totale</span><b id="tot">€ 0</b></div>`;
+    `<h2>${quit ? "Volo interrotto" : record ? "Nuovo record!" : pick(OVER_LINES)}</h2><div class="res-day">${dayLabel(day)}${quit ? " · metà pesci" : ""}</div>` +
+    rows.map((r) => `<div class="row${r.rec ? " rec" : ""}"><span>${r.k}<br><small>${r.v}${r.rec ? " · record!" : ""}</small></span><b>${fish(r.pt)}</b></div>`).join("") +
+    `<div class="row tot"><span>Totale</span><b id="tot">${fish(0)}</b></div>`;
   const els = Array.from(ui.res.querySelectorAll(".row"));
   els.forEach((el, i) =>
     setTimeout(() => {
@@ -821,7 +854,7 @@ function endRun(quit: boolean) {
   for (let i = 1; i <= steps; i++)
     setTimeout(() => {
       const e = totEl();
-      if (e) e.textContent = lire((total * i) / steps);
+      if (e) e.textContent = fish((total * i) / steps);
       if (i === steps) {
         sfx.total();
         if (record) setTimeout(() => sfx.record(), 250);
@@ -835,7 +868,7 @@ function endRun(quit: boolean) {
     showWin(day);
   } else show("results");
   if (dist > 0) {
-    void submit(dist, alt, stats.chimney).then((rank) => {
+    void submit(dist, alt, stats.nest).then((rank) => {
       if (rank) ui.rank.textContent = `Sei ${rank}° in classifica`;
       return board(5);
     }).then((b) => {
@@ -845,24 +878,25 @@ function endRun(quit: boolean) {
   }
 }
 let lastBoard: Board | null = null;
-const OVER_LINES = ["Atterrato!", "Che planata!", "Mamma mia!", "Si torna in pizzeria", "Ahia, la Vespa", "Ancora un po'!", "Jamme ja!"];
+const OVER_LINES = ["Atterrato!", "Che planata!", "Quasi volavo!", "Brrr, si riprova", "Pancia ghiacciata", "Ancora un po'!", "Le pinne funzionano!"];
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 function showWin(day: number) {
   const left = DEADLINE - day;
   $("win-text").textContent =
     left > 0
-      ? `Consegnata il ${dateOf(day)}, ${left} giorni prima del concerto di Capodanno. La pizza è ancora calda!`
+      ? `Arrivato il ${dateOf(day)}, ${left} giorni prima della notte dell'aurora. Pino aspetta in cima con tutta la colonia, e quando il cielo si accende allunga una pinna e lo tocca.`
       : left === 0
-        ? `Consegnata proprio il 31 dicembre. Giusto in tempo per il brindisi!`
-        : `Consegnata il ${dateOf(day)}, in ritardo di ${-left} giorni. Fredda, ma l'hanno mangiata lo stesso.`;
+        ? `Arrivato proprio la notte dell'aurora. Pino sale in cima di corsa e tocca il cielo che si accende.`
+        : `Arrivato il ${dateOf(day)}. L'aurora è tornata apposta per lui: Pino allunga una pinna e la tocca.`;
   const min = Math.max(1, Math.round(save.playTime / 60));
-  f.x = GOAL + 4;
-  f.y = ground(f.x);
+  // Pino in cima alla montagna, sotto l'aurora
+  f.x = GOAL + 50;
+  f.y = ground(GOAL) + 60;
   f.vx = f.vy = 0;
-  f.th = 0;
+  f.th = 0.2;
   f.boosting = false;
-  $("win-stats").textContent = `${day} voli · circa ${min} minuti · ${save.chimneys} pizze nei panari`;
+  $("win-stats").textContent = `${day} voli · circa ${min} minuti · ${save.nests} secchielli nei nidi`;
   show("win");
 }
 function afterWin() {
@@ -876,7 +910,7 @@ function update(dt: number) {
   clock += dt;
   if (!paused) {
     if (state === "fly") updateFly(dt);
-    if (state === "win" && Math.random() < dt * 1.6) fireworks();
+    if (state === "win" && Math.random() < dt * 1.6) sparkle();
     updateFx(dt);
   }
   updateCam(dt);
@@ -927,7 +961,7 @@ function updateCam(dt: number) {
   if (state === "win") {
     const tk = Math.min(W, H) / 100;
     cam.k = lerp(cam.k, tk, Math.min(1, dt * 2));
-    cam.x = lerp(cam.x, GOAL + 6, Math.min(1, dt * 3));
+    cam.x = lerp(cam.x, GOAL + 12, Math.min(1, dt * 3));
     cam.y = lerp(cam.y, ground(GOAL) + (H / cam.k) * 0.38, Math.min(1, dt * 3));
     return;
   }
@@ -951,19 +985,23 @@ function draw() {
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
   const sh = shake > 0 ? Math.min(10, shake * 18) : 0;
   const view: View = { g, W, H, k: cam.k, cx: cam.x + (Math.random() - 0.5) * (sh / cam.k), cy: cam.y + (Math.random() - 0.5) * (sh / cam.k), t: clock };
-  drawSky(view, state === "fly" ? f.y - ground(f.x) : 0);
-  drawFar(view);
+  const win = state === "win";
+  drawSky(view, state === "fly" ? f.y - ground(f.x) : 0, win);
+  drawFar(view, win);
   drawHills(view);
   drawGround(view);
-  drawTrees(view, trees);
+  drawSpires(view, spires);
+  drawWhales(view);
   drawLandmarks(view, save.best);
-  drawHouses(view, houses);
+  drawIgloos(view, igloos);
+  drawSeals(view, seals, state === "fly" ? f.sealsHit : []);
   drawRecordFlag(view, save.best);
+  drawNight(view, win);
   if (state !== "title") {
     drawRamp(view, ramp, save.lv.rampa);
     drawItems(view, items);
-    drawSocks(view);
-    if (state === "fly" && f.phase === "air" && socksLeft > 0) drawAim(view);
+    drawBuckets(view);
+    if (state === "fly" && f.phase === "air" && bucketsLeft > 0) drawAim(view);
     drawParts(view);
     drawPlayer(view);
   } else {
@@ -986,7 +1024,7 @@ function drawPlayer(v: View) {
   let y = f.y;
   let th = f.th;
   if (f.phase === "ramp" || f.phase === "ground" || f.phase === "stop") {
-    // seduta sulla scopa, sollevata del giusto
+    // seduto sullo slittino, sollevato del giusto
     y += (RIDER_LIFT * s) / v.k;
   }
   if (state === "ready") {
@@ -1004,7 +1042,10 @@ function drawPlayer(v: View) {
     t: clock,
     wind: Math.min(1, speed / 40),
     boost: f.boosting,
-    socks: socksLeft,
+    buckets: bucketsLeft,
+    wing: save.lv.ali,
+    rocket: save.lv.razzi,
+    flying: f.phase === "air",
     blink: Math.sin(clock * 1.3) > 0.985,
     dizzy: dizzy > 0,
   });
@@ -1012,7 +1053,7 @@ function drawPlayer(v: View) {
   if (dizzy > 0) {
     for (let i = 0; i < 3; i++) {
       const a = clock * 5 + (i * Math.PI * 2) / 3;
-      star(g, sx(v, x) + Math.cos(a) * s * 0.6, sy(v, y) - s * 1.6 + Math.sin(a) * s * 0.2, s * 0.12, "#ffe27a");
+      star(g, sx(v, x) + Math.cos(a) * s * 0.6, sy(v, y) - s * 1.6 + Math.sin(a) * s * 0.2, s * 0.12, "#ffd166");
     }
   }
   if (f.phase === "air" && f.stall && Math.floor(clock * 4) % 2 === 0) label(g, "STALLO!", sx(v, x), sy(v, y) - s * 2, 16, "#ff8a7a");
@@ -1025,46 +1066,52 @@ function drawTitleRider() {
   if (Math.random() < 0.6) {
     const wx = cam.x + (x - W / 2) / cam.k - (2.3 * s) / cam.k;
     const wy = cam.y - (y - H / 2) / cam.k;
-    emit(wx, wy, 1, { color: Math.random() < 0.5 ? "#ffe27a" : "#fff6dc", speed: 1, vx: -6, size: 2.5, max: 1.2, kind: "star" });
+    emit(wx, wy, 1, { color: Math.random() < 0.5 ? "#9bffe8" : "#ffffff", speed: 1, vx: -6, size: 2.5, max: 1.2, kind: "star" });
   }
   g.save();
   g.translate(x, y);
   g.rotate(-0.12 + Math.sin(clock * 1.4) * 0.05);
   g.scale(s / RIDER_UNIT, s / RIDER_UNIT);
-  drawRider(g, { t: clock, wind: 0.7, boost: false, socks: 4, blink: Math.sin(clock * 1.3) > 0.985 });
+  drawRider(g, { t: clock, wind: 0.7, boost: false, buckets: 2, wing: titleWing(), rocket: 2, flying: true, blink: Math.sin(clock * 1.3) > 0.985 });
   g.restore();
 }
 
-function drawSocks(v: View) {
-  // cartoni della pizza che girano in aria
-  for (const s of socks) {
-    const r = Math.max(9, v.k * 0.6);
+// il titolo mostra ogni tanto un'ala diversa: Pino prova tutto
+const titleWing = () => Math.floor(clock / 3) % 6;
+
+function drawBuckets(v: View) {
+  // secchielli di krill che girano in aria
+  for (const s of buckets) {
+    const r = Math.max(8, v.k * 0.55);
     g.save();
     g.translate(sx(v, s.x), sy(v, s.y));
     g.rotate(s.rot);
-    g.scale(1, 0.5 + 0.5 * Math.abs(Math.cos(s.rot * 0.7)));
-    g.fillStyle = "#f3e2bf";
-    g.strokeStyle = "#1c1426";
+    g.strokeStyle = "#0d1b2a";
     g.lineWidth = 2;
     g.beginPath();
-    g.rect(-r, -r * 0.35, r * 2, r * 0.7);
+    g.moveTo(-r, -r);
+    g.lineTo(r, -r);
+    g.lineTo(r * 0.75, r);
+    g.lineTo(-r * 0.75, r);
+    g.closePath();
+    g.fillStyle = "#5bc0eb";
     g.fill();
     g.stroke();
-    g.fillStyle = "#c8443a";
-    g.fillRect(-r * 0.5, -r * 0.12, r, r * 0.24);
+    g.fillStyle = "#ff7b6b";
+    g.fillRect(-r * 0.9, -r * 1.35, r * 1.8, r * 0.5);
     g.restore();
   }
 }
 
-// traiettoria prevista della prossima pizza
+// traiettoria prevista del prossimo secchiello
 function drawAim(v: View) {
   let x = f.x;
   let y = f.y - 0.5;
   let vx = f.vx * 0.85;
   let vy = f.vy * 0.85 - 2;
   const dt = 0.05;
-  let hit: ReturnType<typeof sockHit> = null;
-  g.fillStyle = "rgba(255,246,220,0.55)";
+  let hit: ReturnType<typeof bucketHit> = null;
+  g.fillStyle = "rgba(255,255,255,0.6)";
   for (let i = 0; i < 160 && !hit; i++) {
     const x0 = x;
     const y0 = y;
@@ -1072,7 +1119,7 @@ function drawAim(v: View) {
     vx *= 1 - 0.08 * dt;
     x += vx * dt;
     y += vy * dt;
-    hit = sockHit(x0, y0, x, y);
+    hit = bucketHit(x0, y0, x, y);
     if (i % 2 === 0) {
       g.beginPath();
       g.arc(sx(v, x), sy(v, y), 2, 0, Math.PI * 2);
@@ -1080,15 +1127,15 @@ function drawAim(v: View) {
     }
   }
   if (!hit) return;
-  const col = hit.kind === "chimney" ? "#7dff9a" : hit.kind === "roof" ? "#ffe27a" : "rgba(255,255,255,0.5)";
-  const X = sx(v, hit.kind === "chimney" ? chimneyTop(hit.h!).x : x);
-  const Y = sy(v, hit.kind === "chimney" ? chimneyTop(hit.h!).y : y);
+  const col = hit.kind === "nest" ? "#7dffb5" : hit.kind === "igloo" ? "#ffd166" : "rgba(255,255,255,0.5)";
+  const X = sx(v, hit.kind === "nest" ? nestTop(hit.h!).x : x);
+  const Y = sy(v, hit.kind === "nest" ? nestTop(hit.h!).y : y);
   g.strokeStyle = col;
   g.lineWidth = 2.5;
   g.beginPath();
   g.arc(X, Y, 8 + Math.sin(clock * 10) * 2, 0, Math.PI * 2);
   g.stroke();
-  if (hit.kind === "chimney") label(g, "ORA!", X, Y - 14, 14, "#7dff9a");
+  if (hit.kind === "nest") label(g, "ORA!", X, Y - 14, 14, "#7dffb5");
 }
 
 function drawParts(v: View) {
@@ -1133,7 +1180,7 @@ function drawSnow(v: View) {
   const dx = (cam.x - lastCam.x) * cam.k;
   const dy = (cam.y - lastCam.y) * cam.k;
   const fast = Math.hypot(dx, dy);
-  // pulviscolo e petali nel vento
+  // fiocchi di neve nel vento
   g.strokeStyle = "rgba(255,255,255,0.45)";
   g.fillStyle = "rgba(255,255,255,0.5)";
   for (const fl of flakes) {
@@ -1182,116 +1229,117 @@ function drawHud(v: View) {
   const pad = small ? 12 : 18;
   const dist = Math.max(0, f.x);
   const big = small ? 30 : 40;
-  label(g, `${fmtNum(dist)} m`, pad, pad + big, big, "#fbf3e4", "left");
+  label(g, `${fmtNum(dist)} m`, pad, pad + big, big, "#f4f9fc", "left");
   const v2 = f.phase === "ramp" ? f.vs : Math.hypot(f.vx, f.vy);
   const alt = Math.max(0, f.y - ground(f.x));
-  label(g, `quota ${Math.round(alt)} m · ${Math.round(v2 * 3.6 * TIME_SCALE)} km/h`, pad, pad + big + 22, small ? 14 : 16, "#c9d6ff", "left");
+  label(g, `quota ${Math.round(alt)} m · ${Math.round(v2 * 3.6 * TIME_SCALE)} km/h`, pad, pad + big + 22, small ? 14 : 16, "#bfe8ff", "left");
 
-  // percorso fino a Piazza del Plebiscito
+  // percorso fino alla Montagna dell'Aurora
   const top = Math.max(GOAL, save.best);
   const bw = small ? W - pad * 2 : Math.min(460, W - 520);
   const bx = small ? pad : (W - bw) / 2;
   const by = small ? pad + big + 44 : pad + 12;
-  g.fillStyle = "rgba(28,20,38,0.6)";
+  g.fillStyle = "rgba(13,27,42,0.6)";
   g.beginPath();
   g.roundRect(bx - 4, by - 4, bw + 8, 16, 8);
   g.fill();
-  g.fillStyle = "#e3d6bf";
+  g.fillStyle = "#cfe3f0";
   g.fillRect(bx, by + 2, bw, 4);
   for (const m of MILESTONES) {
     const mx = bx + (m.x / top) * bw;
-    g.fillStyle = save.passed.includes(m.x) || dist >= m.x ? "#7dff9a" : "#fbf3e4";
+    g.fillStyle = save.passed.includes(m.x) || dist >= m.x ? "#7dffb5" : "#f4f9fc";
     g.fillRect(mx - 1, by - 1, 2, 10);
   }
   const bestX = bx + (save.best / top) * bw;
-  g.fillStyle = "#f2c14e";
+  g.fillStyle = "#ffd166";
   g.beginPath();
   g.moveTo(bestX, by + 10);
   g.lineTo(bestX - 4, by + 16);
   g.lineTo(bestX + 4, by + 16);
   g.fill();
   const px = bx + Math.min(1, dist / top) * bw;
-  g.fillStyle = "#c8443a";
-  g.strokeStyle = "#1c1426";
+  g.fillStyle = "#ff9f1c";
+  g.strokeStyle = "#0d1b2a";
   g.lineWidth = 2;
   g.beginPath();
   g.arc(px, by + 4, 6, 0, Math.PI * 2);
   g.fill();
   g.stroke();
-  if (!small) label(g, "Plebiscito", bx + bw, by + 30, 12, "#f2c14e", "right");
+  if (!small) label(g, "Aurora", bx + bw, by + 30, 12, "#7dffb5", "right");
+  const goal = dailyGoal(save.best);
+  if (goal && state === "fly") {
+    const gx = bx + (goal.x / top) * bw;
+    g.strokeStyle = "#ffd166";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(gx, by + 4, 5 + Math.sin(clock * 6), 0, Math.PI * 2);
+    g.stroke();
+  }
 
-  // botti e pizze (sotto i pulsanti in alto a destra)
+  // razzi e secchielli (sotto i pulsanti in alto a destra)
   const rx = W - pad;
   let ry = small ? by + 26 : pad + 70;
-  const maxF = BOOST_FUEL[save.lv.botti];
+  const maxF = BOOST_FUEL[save.lv.razzi];
   if (maxF > 0) {
     const w = small ? 90 : 130;
-    label(g, "BOTTI", rx - w - 8, ry + 10, 13, "#fbf3e4", "right");
-    g.fillStyle = "rgba(28,20,38,0.7)";
+    label(g, "RAZZI", rx - w - 8, ry + 10, 13, "#f4f9fc", "right");
+    g.fillStyle = "rgba(13,27,42,0.7)";
     g.beginPath();
     g.roundRect(rx - w, ry, w, 12, 6);
     g.fill();
     const fr = f.fuel / maxF;
-    g.fillStyle = f.boosting ? "#ffe27a" : fr > 0.25 ? "#ff7a3a" : "#c8443a";
+    g.fillStyle = f.boosting ? "#fff3b0" : fr > 0.25 ? "#5bc0eb" : "#e94f37";
     g.beginPath();
     g.roundRect(rx - w + 2, ry + 2, Math.max(0, (w - 4) * fr), 8, 4);
     g.fill();
     ry += 26;
   }
-  const nS = SOCKS[save.lv.calze];
-  // spicchi di pizza: uno per ogni pizza rimasta
+  const nS = BUCKETS[save.lv.krill];
+  // un secchiello per ogni lancio rimasto
   for (let i = 0; i < nS; i++) {
     const x = rx - 9 - i * 18;
-    g.globalAlpha = i < socksLeft ? 1 : 0.25;
-    g.strokeStyle = "#1c1426";
+    g.globalAlpha = i < bucketsLeft ? 1 : 0.25;
+    g.strokeStyle = "#0d1b2a";
     g.lineWidth = 1.5;
     g.beginPath();
-    g.moveTo(x - 7, ry + 1);
-    g.quadraticCurveTo(x, ry - 2, x + 7, ry + 1);
-    g.lineTo(x, ry + 17);
+    g.moveTo(x - 7, ry + 3);
+    g.lineTo(x + 7, ry + 3);
+    g.lineTo(x + 5, ry + 17);
+    g.lineTo(x - 5, ry + 17);
     g.closePath();
-    g.fillStyle = "#f6d27a";
+    g.fillStyle = "#5bc0eb";
     g.fill();
     g.stroke();
-    g.fillStyle = "#c98a3a";
-    g.beginPath();
-    g.moveTo(x - 7, ry + 1);
-    g.quadraticCurveTo(x, ry - 2, x + 7, ry + 1);
-    g.quadraticCurveTo(x, ry + 2, x - 7, ry + 1);
-    g.fill();
-    g.fillStyle = "#c8443a";
-    for (const [dx, dy] of [[-2.5, 5], [2, 8], [-0.5, 12]]) {
-      g.beginPath();
-      g.arc(x + dx, ry + dy, 1.6, 0, Math.PI * 2);
-      g.fill();
-    }
-    g.fillStyle = "#3f8f4a";
-    g.fillRect(x + 1.5, ry + 4, 2, 1.2);
+    g.fillStyle = "#ff7b6b";
+    g.fillRect(x - 6, ry, 12, 3.5);
+    g.strokeRect(x - 6, ry, 12, 3.5);
   }
   g.globalAlpha = 1;
 
   if (state === "ready") {
     const pulse = 1 + Math.sin(clock * 6) * 0.05;
-    label(g, isTouch ? "Tocca per partire!" : "Spazio per partire!", W / 2, H * 0.3, 30 * pulse, "#fbf3e4");
+    label(g, isTouch ? "Tocca per partire!" : "Spazio per partire!", W / 2, H * 0.3, 30 * pulse, "#f4f9fc");
     label(
       g,
-      isTouch ? "▲▼ inclinati · BOTTI spinta · PIZZA nei panari" : "▲▼ inclinati · Spazio botti · X lancia la pizza",
+      isTouch ? "▲▼ inclinati · RAZZO spinta · KRILL ai pulcini" : "▲▼ inclinati · Spazio razzi · X lancia il krill",
       W / 2,
       H * 0.3 + 32,
       small ? 13 : 17,
-      "#c9d6ff",
+      "#bfe8ff",
     );
-    label(g, dateOf(save.run), W / 2, H * 0.3 - 44, 20, "#f2c14e");
+    label(g, dayLabel(save.run), W / 2, H * 0.3 - 44, 20, "#ffd166");
+    const goal = dailyGoal(save.best);
+    if (goal) label(g, `Obiettivo: ${goal.name} · ${fmtNum(goal.x)} m`, W / 2, H * 0.3 + 60, small ? 14 : 18, "#ffd166");
   }
   if (banner.life > 0) {
     const t = banner.life;
     const s = t > 2.1 ? 1 + (t - 2.1) * 2 : 1;
     g.globalAlpha = Math.min(1, t * 2);
-    // il banner non copre la Vespa: se è in alto va più giù
+    // il banner non copre il pinguino: se è in alto va più giù
     const py = sy(v, f.y);
     const BY = py < H * 0.42 ? Math.max(H * 0.5, py + H * 0.22) : H * 0.19;
     label(g, banner.text, W / 2, BY, (small ? 28 : 40) * s, banner.color);
-    if (banner.sub) label(g, banner.sub, W / 2, BY + (small ? 26 : 34), small ? 15 : 19, "#fbf3e4");
+    if (banner.sub) label(g, banner.sub, W / 2, BY + (small ? 26 : 34), small ? 15 : 19, "#f4f9fc");
     g.globalAlpha = 1;
   }
   void v;
@@ -1316,7 +1364,7 @@ show("title");
 music("title");
 if (location.hostname === "localhost")
   Object.assign(window, {
-    __game: () => ({ state, f, save, cam, socksLeft, stats, keys: [...keys], paused }),
+    __game: () => ({ state, f, save, cam, bucketsLeft, stats, keys: [...keys], paused }),
     __money: (n: number) => {
       save.money += n;
       persist();

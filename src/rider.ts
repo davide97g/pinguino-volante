@@ -1,26 +1,189 @@
-// Gennarino, il pizzaiolo-fattorino, sulla Vespa con l'ala sopra la testa. Disegnato nel codice (vettoriale).
-// Guarda a destra (x avanti, y in giù). Unità: 40 = 1 metro. Il centro è la sella.
+// Pino, il pinguino che vuole volare: seduto sullo slittino, berretto a righe e occhialoni da aviatore.
+// Le ali e il razzo cambiano con i potenziamenti. Disegnato nel codice (vettoriale).
+// Guarda a destra (x avanti, y in giù). Unità: 40 = 1 metro. Il centro è il sedile dello slittino.
 
 export const RIDER_UNIT = 40;
-// quanto sta sopra il terreno il centro quando le ruote toccano (in metri)
-export const RIDER_LIFT = 0.8;
+// quanto sta sopra il terreno il centro quando i pattini toccano (in metri)
+export const RIDER_LIFT = 0.72;
 
 export type Pose = {
   t: number;
   wind: number; // 0..1
   boost: boolean;
-  socks: number; // pizze rimaste sul portapacchi
+  buckets: number; // secchielli di krill rimasti
+  wing: number; // livello delle ali (0..5)
+  rocket: number; // livello dei razzi (0..5)
+  flying?: boolean;
   blink?: boolean;
   dizzy?: boolean;
 };
 
-const INK = "#1c1426";
+const INK = "#0d1b2a";
+const BACK = "#2c3e63"; // il dorso: blu ardesia, non nero
+const BELLY = "#fbf6ea";
+const ORANGE = "#ff9f1c";
 function sf(g: CanvasRenderingContext2D, fill: string, w = 2.2) {
   g.fillStyle = fill;
   g.fill();
   g.lineWidth = w;
   g.strokeStyle = INK;
   g.stroke();
+}
+
+function drawWings(g: CanvasRenderingContext2D, p: Pose, fl: number) {
+  const w = p.wind;
+  switch (p.wing) {
+    case 1: {
+      // sciarpa lunghissima a mantello
+      g.beginPath();
+      g.moveTo(-4, -28);
+      g.quadraticCurveTo(-30 - w * 10, -40 + fl * 3, -62 - w * 14, -30 + fl * 6);
+      g.lineTo(-58 - w * 12, -14 + fl * 5);
+      g.quadraticCurveTo(-30, -18 + fl * 2, -6, -18);
+      g.closePath();
+      sf(g, "#e94f37");
+      g.save();
+      g.clip();
+      g.strokeStyle = "#ffd166";
+      g.lineWidth = 3;
+      for (let i = 0; i < 5; i++) {
+        g.beginPath();
+        g.moveTo(-14 - i * 11, -50);
+        g.lineTo(-20 - i * 11, 0);
+        g.stroke();
+      }
+      g.restore();
+      break;
+    }
+    case 2: {
+      // aquilone a rombi tenuto sopra la testa
+      g.strokeStyle = INK;
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(4, -30);
+      g.lineTo(-4, -78);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(-4, -104 + fl);
+      g.lineTo(30, -82);
+      g.lineTo(-4, -64);
+      g.lineTo(-40, -84 + fl);
+      g.closePath();
+      sf(g, "#fbf6ea");
+      g.save();
+      g.clip();
+      g.fillStyle = "#e94f37";
+      g.fillRect(-4, -110, 40, 23);
+      g.fillRect(-44, -87, 40, 26);
+      g.restore();
+      g.beginPath();
+      g.moveTo(-4, -104 + fl);
+      g.lineTo(-4, -64);
+      g.moveTo(-40, -84 + fl);
+      g.lineTo(30, -82);
+      g.lineWidth = 1.4;
+      g.stroke();
+      // coda con i fiocchi
+      g.beginPath();
+      g.moveTo(-40, -84 + fl);
+      g.quadraticCurveTo(-56, -76 + fl * 4, -70, -82 + fl * 6);
+      g.stroke();
+      for (const [x, y] of [[-52, -79], [-64, -80]]) {
+        g.beginPath();
+        g.ellipse(x, y + fl * 4, 3, 1.6, 0.4, 0, Math.PI * 2);
+        sf(g, "#ffd166", 1);
+      }
+      break;
+    }
+    case 3: {
+      // ali di tela cerata cucite alle pinne
+      g.beginPath();
+      g.moveTo(-6, -24);
+      g.quadraticCurveTo(-30, -62 - fl * 4, -64, -58 - fl * 6);
+      g.quadraticCurveTo(-48, -46, -50, -36 - fl * 2);
+      g.quadraticCurveTo(-36, -30, -40, -20);
+      g.quadraticCurveTo(-22, -18, -6, -14);
+      g.closePath();
+      sf(g, "#f1c453");
+      g.strokeStyle = "#b07d1b";
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(-8, -22);
+      g.lineTo(-56, -52 - fl * 5);
+      g.moveTo(-8, -18);
+      g.lineTo(-46, -32 - fl * 2);
+      g.stroke();
+      break;
+    }
+    case 4: {
+      // deltaplano artico con i montanti
+      g.strokeStyle = INK;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(-6, -76);
+      g.lineTo(-2, -30);
+      g.moveTo(14, -76);
+      g.lineTo(20, -26);
+      g.moveTo(-2, -36);
+      g.lineTo(20, -30);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(-66, -72 + fl * 0.5);
+      g.quadraticCurveTo(0, -84, 66, -74);
+      g.lineTo(10, -92);
+      g.closePath();
+      sf(g, "#5bc0eb");
+      g.save();
+      g.clip();
+      g.fillStyle = "#fbf6ea";
+      g.fillRect(-20, -96, 14, 30);
+      g.fillRect(14, -96, 14, 30);
+      g.restore();
+      g.beginPath();
+      g.moveTo(-66, -72 + fl * 0.5);
+      g.quadraticCurveTo(0, -84, 66, -74);
+      g.lineTo(10, -92);
+      g.closePath();
+      g.lineWidth = 2.2;
+      g.stroke();
+      break;
+    }
+    case 5: {
+      // ali dell'albatro: lunghe, bianche, punte scure
+      for (const k of [0.75, 1]) {
+        const lift = k === 1 ? 0 : 6;
+        g.beginPath();
+        g.moveTo(-4, -26);
+        g.quadraticCurveTo(-24, -64 - fl * 5 + lift, -82 * k, -70 * k - fl * 7 + lift);
+        g.quadraticCurveTo(-60 * k, -50 * k + lift, -58 * k, -40 * k - fl * 2 + lift);
+        g.quadraticCurveTo(-30, -26, -6, -16);
+        g.closePath();
+        sf(g, k === 1 ? "#fdfdfb" : "#e6edf3");
+        if (k === 1) {
+          g.save();
+          g.clip();
+          g.fillStyle = "#3a4a63";
+          g.beginPath();
+          g.moveTo(-90, -100);
+          g.lineTo(-60, -80);
+          g.lineTo(-56, -30);
+          g.lineTo(-100, -30);
+          g.fill();
+          g.restore();
+          g.beginPath();
+          g.moveTo(-4, -26);
+          g.quadraticCurveTo(-24, -64 - fl * 5, -82, -70 - fl * 7);
+          g.quadraticCurveTo(-60, -50, -58, -40 - fl * 2);
+          g.quadraticCurveTo(-30, -26, -6, -16);
+          g.closePath();
+          g.lineWidth = 2.2;
+          g.strokeStyle = INK;
+          g.stroke();
+        }
+      }
+      break;
+    }
+  }
 }
 
 export function drawRider(g: CanvasRenderingContext2D, p: Pose) {
@@ -30,243 +193,213 @@ export function drawRider(g: CanvasRenderingContext2D, p: Pose) {
   g.lineJoin = "round";
   g.lineCap = "round";
 
-  // --- ala (deltaplano) sopra la testa, con i montanti
+  // --- ali dietro al corpo
+  drawWings(g, p, fl);
+
+  // --- sciarpa gialla al vento (tranne col mantello, che è già una sciarpa)
+  if (p.wing !== 1) {
+    g.beginPath();
+    g.moveTo(-2, -28);
+    g.quadraticCurveTo(-20 - w * 10, -30 + fl * 3, -36 - w * 16, -22 + fl2 * 6);
+    g.lineTo(-32 - w * 14, -16 + fl2 * 5);
+    g.quadraticCurveTo(-18 - w * 6, -22 + fl, 0, -22);
+    sf(g, "#ffd166", 1.8);
+  }
+
+  // --- razzo sulla schiena
+  if (p.rocket > 0) {
+    const big = 1 + p.rocket * 0.08;
+    const pairs = p.rocket >= 3 ? [-6, 6] : [0];
+    for (const dy of pairs) {
+      g.save();
+      g.translate(-24, -12 + dy * big);
+      g.scale(big, big);
+      g.beginPath();
+      g.roundRect(-16, -5, 22, 10, 4);
+      sf(g, p.rocket >= 4 ? "#c7d3df" : p.rocket === 1 ? "#7fd1ae" : "#e94f37", 1.6);
+      g.beginPath();
+      g.moveTo(-16, -5);
+      g.lineTo(-22, -7);
+      g.lineTo(-22, 7);
+      g.lineTo(-16, 5);
+      sf(g, "#5b6b80", 1.4);
+      if (p.rocket === 1) {
+        // la bottiglia: tappo e etichetta
+        g.fillStyle = "#fbf6ea";
+        g.fillRect(-10, -5, 8, 10);
+      } else {
+        g.fillStyle = "#ffd166";
+        g.fillRect(-6, -5, 3, 10);
+      }
+      g.restore();
+    }
+  }
+
+  // --- secchielli di krill legati dietro allo slittino
+  for (let i = 0; i < Math.min(p.buckets, 4); i++) {
+    const bx = -30 + (i % 2) * 9;
+    const by = 4 - Math.floor(i / 2) * 9;
+    g.beginPath();
+    g.moveTo(bx - 4, by - 4);
+    g.lineTo(bx + 4, by - 4);
+    g.lineTo(bx + 3, by + 4);
+    g.lineTo(bx - 3, by + 4);
+    g.closePath();
+    sf(g, "#5bc0eb", 1.3);
+    g.fillStyle = "#ff7b6b";
+    g.fillRect(bx - 3.4, by - 5.5, 6.8, 2);
+  }
+
+  // --- slittino di legno rosso
+  g.beginPath();
+  g.moveTo(-34, 30);
+  g.lineTo(28, 30);
+  g.quadraticCurveTo(42, 30, 40, 18);
+  g.strokeStyle = INK;
+  g.lineWidth = 5;
+  g.stroke();
+  g.strokeStyle = "#9fb3c8";
+  g.lineWidth = 2.6;
+  g.stroke();
   g.strokeStyle = INK;
   g.lineWidth = 2;
   g.beginPath();
-  g.moveTo(-6, -66);
-  g.lineTo(-2, -36);
-  g.moveTo(14, -66);
-  g.lineTo(22, -18);
+  for (const x of [-26, 0, 22]) {
+    g.moveTo(x, 18);
+    g.lineTo(x, 29);
+  }
   g.stroke();
   g.beginPath();
-  g.moveTo(-58, -64 + fl * 0.5);
-  g.quadraticCurveTo(0, -74, 60, -66);
-  g.lineTo(10, -80);
-  g.closePath();
-  sf(g, "#fbf3e4");
-  // strisce verde-bianco-rosso
+  g.roundRect(-36, 12, 66, 7, 3);
+  sf(g, "#d1495b", 2);
+  g.fillStyle = "rgba(255,255,255,0.35)";
+  g.fillRect(-32, 13.5, 58, 1.6);
+
+  // --- piedi arancioni puntati avanti
+  g.beginPath();
+  g.ellipse(20, 9, 8, 3.4, 0.1, 0, Math.PI * 2);
+  sf(g, ORANGE, 1.6);
+
+  // --- corpo a uovo
+  g.beginPath();
+  g.ellipse(0, -10, 20, 23, 0, 0, Math.PI * 2);
+  sf(g, BACK);
+  // pancia
+  g.beginPath();
+  g.ellipse(7, -6, 13, 18, -0.1, 0, Math.PI * 2);
+  g.fillStyle = BELLY;
+  g.fill();
+
+  // --- pinna davanti: sbatte se vola senza ali vere, sennò stringe il telaio
   g.save();
-  g.clip();
-  g.fillStyle = "#2f8f5b";
-  g.fillRect(-60, -82, 40, 20);
-  g.fillStyle = "#c8443a";
-  g.fillRect(20, -82, 42, 20);
+  g.translate(-2, -18);
+  const flap = p.wing === 0 && p.flying ? Math.sin(p.t * 30) * 0.7 : p.wing >= 2 ? -0.9 : 0.15 * Math.sin(p.t * 3);
+  g.rotate(flap - 0.3);
+  g.beginPath();
+  g.moveTo(0, -4);
+  g.quadraticCurveTo(-8, 4, -24, 10);
+  g.quadraticCurveTo(-8, 10, 2, 6);
+  g.closePath();
+  sf(g, BACK, 1.8);
   g.restore();
-  g.beginPath();
-  g.moveTo(-58, -64 + fl * 0.5);
-  g.quadraticCurveTo(0, -74, 60, -66);
-  g.lineTo(10, -80);
-  g.closePath();
-  g.lineWidth = 2.2;
-  g.strokeStyle = INK;
-  g.stroke();
 
-  // --- sciarpa che sventola
-  g.beginPath();
-  g.moveTo(-2, -38);
-  g.quadraticCurveTo(-20 - w * 10, -40 + fl * 3, -36 - w * 16, -32 + fl2 * 6);
-  g.lineTo(-32 - w * 14, -26 + fl2 * 5);
-  g.quadraticCurveTo(-18 - w * 6, -32 + fl, 0, -32);
-  sf(g, "#c8443a", 1.8);
-
-  // --- pizze sul portapacchi
-  for (let i = 0; i < Math.min(p.socks, 5); i++) {
-    g.beginPath();
-    g.roundRect(-46, -2 - i * 5, 22, 5, 1);
-    sf(g, i % 2 ? "#e9d3a8" : "#f3e2bf", 1.4);
-  }
-  if (p.socks > 0) {
-    g.fillStyle = "#c8443a";
-    g.font = "700 4px Fredoka, sans-serif";
-    g.textAlign = "center";
-    g.fillText("PIZZA", -35, 1.6 - (Math.min(p.socks, 5) - 1) * 5);
-  }
-
-  // --- marmitta (con la fiammata dei botti)
-  g.beginPath();
-  g.roundRect(-44, 12, 18, 5, 2.5);
-  sf(g, "#8d8796", 1.6);
-
-  // --- ruote
-  for (const x of [-30, 30]) {
-    g.beginPath();
-    g.arc(x, 22, 9, 0, Math.PI * 2);
-    sf(g, "#2a2233", 2);
-    g.beginPath();
-    g.arc(x, 22, 4, 0, Math.PI * 2);
-    sf(g, "#c9c4cf", 1.4);
-    // raggi che girano
-    g.strokeStyle = "#5b5070";
-    g.lineWidth = 1;
-    const a = p.t * 20;
-    g.beginPath();
-    g.moveTo(x + Math.cos(a) * 4, 22 + Math.sin(a) * 4);
-    g.lineTo(x - Math.cos(a) * 4, 22 - Math.sin(a) * 4);
-    g.stroke();
-  }
-
-  // --- scocca della Vespa
-  g.beginPath();
-  g.moveTo(-42, 4);
-  g.quadraticCurveTo(-44, 22, -26, 22);
-  g.lineTo(-14, 22);
-  g.quadraticCurveTo(-12, 8, -2, 8);
-  g.lineTo(14, 8); // pedana
-  g.lineTo(22, 22);
-  g.lineTo(28, 22);
-  g.quadraticCurveTo(26, 0, 30, -14); // scudo
-  g.lineTo(24, -14);
-  g.quadraticCurveTo(14, 4, 8, 4);
-  g.lineTo(-6, 4);
-  g.quadraticCurveTo(-10, -6, -24, -6);
-  g.quadraticCurveTo(-40, -6, -42, 4);
-  g.closePath();
-  sf(g, "#7fcbb8");
-  // parafango anteriore
-  g.beginPath();
-  g.moveTo(21, 15);
-  g.quadraticCurveTo(30, 8, 39, 16);
-  g.lineTo(36, 17);
-  g.quadraticCurveTo(30, 12, 24, 17);
-  g.closePath();
-  sf(g, "#7fcbb8", 1.6);
-  // sella
-  g.beginPath();
-  g.roundRect(-22, -10, 22, 6, 3);
-  sf(g, "#5b3b22", 1.6);
-  // faro e manubrio
-  g.beginPath();
-  g.moveTo(26, -14);
-  g.lineTo(32, -22);
-  g.lineWidth = 3;
-  g.strokeStyle = INK;
-  g.stroke();
-  g.beginPath();
-  g.arc(35, -18, 3.2, 0, Math.PI * 2);
-  sf(g, "#ffe9a0", 1.4);
-
-  // --- gambe
-  g.beginPath();
-  g.moveTo(-8, -10);
-  g.quadraticCurveTo(6, -10, 8, 0);
-  g.lineTo(10, 6);
-  g.lineWidth = 7;
-  g.strokeStyle = INK;
-  g.stroke();
-  g.lineWidth = 4.5;
-  g.strokeStyle = "#3d5a8a";
-  g.stroke();
-  g.beginPath();
-  g.ellipse(13, 6, 5, 2.6, 0, 0, Math.PI * 2);
-  sf(g, "#2a2233", 1.4);
-
-  // --- busto: maglietta bianca e grembiule
-  g.beginPath();
-  g.moveTo(-14, -12);
-  g.quadraticCurveTo(-16, -30, -6, -40);
-  g.lineTo(6, -40);
-  g.quadraticCurveTo(12, -28, 4, -12);
-  g.closePath();
-  sf(g, "#fbf3e4");
-  g.beginPath();
-  g.moveTo(-8, -26);
-  g.lineTo(4, -26);
-  g.lineTo(3, -12);
-  g.lineTo(-10, -12);
-  g.closePath();
-  sf(g, "#e8e0d0", 1.4);
-
-  // --- braccio al manubrio
-  g.beginPath();
-  g.moveTo(0, -36);
-  g.quadraticCurveTo(16, -30, 30, -22);
-  g.lineWidth = 7.5;
-  g.strokeStyle = INK;
-  g.stroke();
-  g.lineWidth = 5;
-  g.strokeStyle = "#e9b48c";
-  g.stroke();
-  g.beginPath();
-  g.moveTo(0, -36);
-  g.quadraticCurveTo(6, -34, 9, -32);
-  g.lineWidth = 5.5;
-  g.strokeStyle = "#fbf3e4";
-  g.stroke();
-
-  // --- testa con casco aperto e occhialoni
+  // --- testa
   g.save();
-  g.translate(2, -50);
+  g.translate(6, -38);
   g.beginPath();
-  g.arc(0, 0, 10, 0, Math.PI * 2);
-  sf(g, "#e9b48c");
-  // naso
+  g.arc(0, 0, 14, 0, Math.PI * 2);
+  sf(g, BACK);
+  // mascherina chiara del muso
   g.beginPath();
-  g.moveTo(8, -1);
-  g.quadraticCurveTo(15, 3, 9, 5);
-  sf(g, "#e0a07a", 1.6);
-  // baffi
+  g.ellipse(5, 3, 8.5, 8, 0, 0, Math.PI * 2);
+  g.fillStyle = BELLY;
+  g.fill();
+  // guanciotte
+  g.fillStyle = "rgba(255,140,140,0.55)";
   g.beginPath();
-  g.moveTo(4, 6);
-  g.quadraticCurveTo(9, 4, 13, 8);
-  g.quadraticCurveTo(9, 7, 4, 8);
-  sf(g, "#3b2618", 1.2);
-  // occhio / occhialoni
+  g.ellipse(6, 7, 3, 1.8, 0, 0, Math.PI * 2);
+  g.fill();
+  // becco
+  g.beginPath();
+  g.moveTo(11, -1);
+  g.quadraticCurveTo(24, 1, 25, 4);
+  g.quadraticCurveTo(18, 6, 11, 5);
+  g.closePath();
+  sf(g, ORANGE, 1.6);
+  g.beginPath();
+  g.moveTo(12, 2.4);
+  g.lineTo(22, 3.6);
+  g.lineWidth = 1;
+  g.stroke();
+  // occhio
   if (p.dizzy) {
     g.strokeStyle = INK;
-    g.lineWidth = 1.4;
+    g.lineWidth = 1.6;
     g.beginPath();
-    g.moveTo(3, -4);
-    g.lineTo(7, 0);
-    g.moveTo(7, -4);
-    g.lineTo(3, 0);
+    g.moveTo(5, -4);
+    g.lineTo(9, 0);
+    g.moveTo(9, -4);
+    g.lineTo(5, 0);
+    g.stroke();
+  } else if (p.blink) {
+    g.strokeStyle = INK;
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(4.5, -1.5);
+    g.quadraticCurveTo(7, 0, 9.5, -1.5);
     g.stroke();
   } else {
     g.beginPath();
-    g.arc(5, -2, 3.4, 0, Math.PI * 2);
-    sf(g, p.blink ? "#e9b48c" : "#bfe6f5", 1.6);
-    if (!p.blink) {
-      g.beginPath();
-      g.arc(6, -2, 1.2, 0, Math.PI * 2);
-      g.fillStyle = INK;
-      g.fill();
-    }
-  }
-  g.beginPath();
-  g.moveTo(-9, -2);
-  g.lineTo(2, -2);
-  g.strokeStyle = "#5b3b22";
-  g.lineWidth = 1.6;
-  g.stroke();
-  // casco
-  g.beginPath();
-  g.arc(0, -1, 11.5, Math.PI * 1.02, Math.PI * 1.9);
-  g.lineTo(6, -6);
-  g.quadraticCurveTo(-2, -5, -11, -1);
-  g.closePath();
-  sf(g, "#c8443a");
-  g.fillStyle = "#fbf3e4";
-  g.fillRect(-3, -12, 3, 6);
-  // capelli che escono
-  g.strokeStyle = "#3b2618";
-  g.lineWidth = 1.8;
-  for (let i = 0; i < 3; i++) {
+    g.ellipse(7, -2, 2.6, 3.2, 0, 0, Math.PI * 2);
+    g.fillStyle = INK;
+    g.fill();
+    g.fillStyle = "#fff";
     g.beginPath();
-    g.moveTo(-10, 0 + i * 2.5);
-    g.quadraticCurveTo(-15 - w * 3, i * 3 + fl, -17 - w * 5, 2 + i * 3 + fl * 1.5);
-    g.stroke();
+    g.arc(7.8, -3.2, 1, 0, Math.PI * 2);
+    g.fill();
   }
+  // berretto a righe con il pompon
+  g.beginPath();
+  g.moveTo(-14, -2);
+  g.quadraticCurveTo(-14, -17, 0, -17);
+  g.quadraticCurveTo(12, -17, 13, -6);
+  g.closePath();
+  sf(g, "#5bc0eb", 2);
+  g.save();
+  g.clip();
+  g.fillStyle = "#fbf6ea";
+  for (const y of [-14, -9]) g.fillRect(-16, y, 32, 2.6);
+  g.restore();
+  g.beginPath();
+  g.roundRect(-15, -5, 29, 5, 2.5);
+  sf(g, "#2a6f97", 1.6);
+  const pomX = -10 - w * 4;
+  const pomY = -18 + fl * 0.8;
+  g.beginPath();
+  g.arc(pomX, pomY, 4, 0, Math.PI * 2);
+  sf(g, "#fbf6ea", 1.6);
+  // occhialoni da aviatore alzati sul berretto
+  g.beginPath();
+  g.arc(2, -9, 3.6, 0, Math.PI * 2);
+  sf(g, "#9be7ff", 1.5);
+  g.beginPath();
+  g.arc(9, -8, 3.2, 0, Math.PI * 2);
+  sf(g, "#9be7ff", 1.5);
+  g.fillStyle = "rgba(255,255,255,0.8)";
+  g.fillRect(0.5, -11, 1.6, 1.6);
   g.restore();
 
-  // fiammata dei botti dalla marmitta
-  if (p.boost) {
-    const r = g.createRadialGradient(-50, 14, 0, -50, 14, 28);
-    r.addColorStop(0, "rgba(255,240,180,0.95)");
-    r.addColorStop(0.4, "rgba(255,150,60,0.55)");
-    r.addColorStop(1, "rgba(255,80,40,0)");
+  // fiammata del razzo
+  if (p.boost && p.rocket > 0) {
+    const fx = -24 - 22 * (1 + p.rocket * 0.08);
+    const len = 22 + p.rocket * 4 + Math.sin(p.t * 40) * 4;
+    const r = g.createRadialGradient(fx, -12, 0, fx, -12, len);
+    r.addColorStop(0, "rgba(255,250,210,0.95)");
+    r.addColorStop(0.35, "rgba(120,220,255,0.6)");
+    r.addColorStop(1, "rgba(80,140,255,0)");
     g.fillStyle = r;
     g.beginPath();
-    g.arc(-50, 14, 28, 0, Math.PI * 2);
+    g.ellipse(fx - len * 0.5, -12, len, len * 0.45, 0, 0, Math.PI * 2);
     g.fill();
   }
 }
