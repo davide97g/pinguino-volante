@@ -23,7 +23,7 @@ Ricetta della pagina: `../tools/itch-page-recipe.md` (Genre `Simulation`, embed 
 **Description** (HTML per l'editor di itch)
 
 ```html
-<p>Giorno N di "Videogiochi della mia infanzia": per tutto dicembre rifaccio un gioco a cui giocavo da piccolo, uno al giorno, fino a capodanno. Tutti i giochi: <a href="https://videogiochi.davideghiotto.it">videogiochi.davideghiotto.it</a></p>
+<p>Giorno 4 di "Videogiochi della mia infanzia": per tutto dicembre rifaccio un gioco a cui giocavo da piccolo, uno al giorno, fino a capodanno. Tutti i giochi: <a href="https://videogiochi.davideghiotto.it">videogiochi.davideghiotto.it</a></p>
 
 <h2>Pinguino Volante</h2>
 <p>Pino è un pinguino con il berretto a righe e gli occhialoni da aviatore. Non sa volare. Ancora. Ogni giorno un lancio: giù dallo scivolo in cima al dirupo con il suo slittino, poi in aria sopra la banchisa, più lontano che può. L'obiettivo: 6.000 metri.</p>
