@@ -115,14 +115,70 @@
         box-shadow: 0 5px 0 var(--ink);
         padding: 12px 16px;
       }
-      .board { list-style: none; margin: 4px 0 0; padding: 0; font-size: 14px; min-width: 180px; }
-      .board li { display: grid; grid-template-columns: 2em 1fr auto; gap: 8px; padding: 1px 0; text-align: left; }
-      .board li span { opacity: 0.55; }
-      .board li.me { color: var(--red); }
-      .board li.empty { display: block; opacity: 0.6; font-size: 12px; text-align: center; }
+      /* classifica a podio */
       .board-head { font-size: 15px; letter-spacing: 0.06em; }
-      #title-board { position: fixed; left: var(--pad); bottom: max(14px, env(safe-area-inset-bottom)); }
-      @media (max-width: 820px), (max-height: 600px) { #title-board { display: none; } }
+      .lb-empty { margin: 6px 0 2px; font-size: 13px; color: var(--muted); }
+      .lb-score { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; text-align: left; padding: 0 2px 4px; }
+      .lb-score small { display: block; font-size: 11px; letter-spacing: 0.08em; color: var(--muted); }
+      .lb-score b { display: block; font-family: "Lilita One", "Fredoka", sans-serif; font-weight: 400; font-size: 34px; line-height: 1; }
+      .lb-score .r { text-align: right; }
+      .lb-score .r b { font-size: 20px; color: var(--red); text-shadow: 0 1px 0 var(--ink); }
+      .podium { display: grid; grid-template-columns: 1fr 1.12fr 1fr; align-items: end; gap: 6px; margin: 4px 0 0; }
+      .pod { min-width: 0; text-align: center; }
+      .pod.p1 { grid-column: 2; grid-row: 1; }
+      .pod.p2 { grid-column: 1; grid-row: 1; }
+      .pod.p3 { grid-column: 3; grid-row: 1; }
+      .pod .who { font-size: 13px; line-height: 1.2; }
+      .pod .who .nm { justify-content: center; }
+      .pod .pts { font-family: "Lilita One", "Fredoka", sans-serif; font-size: 16px; line-height: 1.1; }
+      .pod .block {
+        margin-top: 4px;
+        border: 3px solid var(--ink);
+        border-bottom: 0;
+        border-radius: 12px 12px 0 0;
+        display: grid;
+        place-items: center;
+        font-family: "Lilita One", "Fredoka", sans-serif;
+        font-size: 26px;
+        color: #fff;
+        text-shadow: 0 2px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink);
+        box-shadow: inset 0 7px 0 rgba(255, 255, 255, 0.6);
+      }
+      .pod.p1 .block { height: 70px; background: var(--gold); }
+      .pod.p2 .block { height: 50px; background: #c3d3e0; }
+      .pod.p3 .block { height: 36px; background: #e3a06a; }
+      .pod.me .who { color: #c2541a; }
+      .crown { font-size: 18px; line-height: 1; }
+      .nm { display: flex; align-items: center; gap: 5px; min-width: 0; font-weight: 700; }
+      .nm i { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+      .nm.anon { color: var(--muted); font-weight: 600; }
+      .pill { flex: none; font-size: 10px; line-height: 1.3; font-weight: 700; border: 2px solid var(--ink); border-radius: 999px; padding: 0 6px; background: var(--red); color: var(--ink); }
+      .lb-list { list-style: none; margin: 0 -16px; padding: 4px 14px 2px; border-top: 3px solid var(--ink); font-size: 15px; }
+      .lb-list li { display: grid; grid-template-columns: 1.8em minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 3px 4px; text-align: left; border-bottom: 2px dashed rgba(13, 27, 42, 0.12); }
+      .lb-list li:last-child { border-bottom: 0; }
+      .lb-list li > span { color: var(--muted); }
+      .lb-list li em { font-style: normal; font-family: "Lilita One", "Fredoka", sans-serif; font-size: 16px; }
+      .lb-list li.gap { display: block; text-align: center; color: var(--muted); padding: 0; border: 0; letter-spacing: 0.3em; line-height: 1; }
+      .lb-list li.me { background: #ffe2c9; border: 2px solid var(--ink); border-radius: 10px; margin: 2px -4px; padding: 3px 8px; }
+      .lb-list li.me .nm { color: #c2541a; }
+      .lb-next { margin: 4px 0 0; font-size: 13px; color: #17907f; }
+      #title-board { position: fixed; left: var(--pad); bottom: max(14px, env(safe-area-inset-bottom)); width: 300px; padding: 10px 14px 8px; }
+      #title-board .podium { margin-top: 2px; }
+      #title-board .pod .who { font-size: 12px; }
+      #title-board .pod .pts { font-size: 13px; }
+      #title-board .pod .block { font-size: 18px; border-radius: 9px 9px 0 0; box-shadow: inset 0 5px 0 rgba(255, 255, 255, 0.6); }
+      #title-board .pod.p1 .block { height: 40px; }
+      #title-board .pod.p2 .block { height: 28px; }
+      #title-board .pod.p3 .block { height: 20px; }
+      #title-board .crown { font-size: 14px; }
+      #title-board .lb-list { margin: 0 -14px; padding: 2px 12px 0; font-size: 13px; }
+      #title-board .lb-list li { padding: 1px 4px; }
+      #title-board .lb-list li em { font-size: 14px; }
+      /* telefono: la classifica sta nel flusso, sopra i comandi, solo se c'è altezza */
+      @media (max-width: 820px) {
+        #title-board { position: static; width: min(300px, 92vw); margin-top: 16px; }
+      }
+      @media (max-width: 820px) and (max-height: 700px), (max-height: 520px) { #title-board { display: none; } }
 
       /* garage */
       #shop { background: linear-gradient(rgba(13, 50, 88, 0.55), rgba(13, 40, 72, 0.88)); gap: 10px; }
@@ -217,8 +273,20 @@
       .res .row.rec small { color: var(--red); }
       .res .row.goal { color: #179f93; font-size: 14px; }
       .res .tot { border-top: 2px dashed #9fb8cc; margin-top: 6px; padding-top: 6px; font-size: 22px; }
-      .res-board { width: min(380px, 94vw); }
-      #rank { font-size: 13px; color: #4a6a8a; min-height: 1.2em; }
+      .res-board { width: min(380px, 94vw); padding: 10px 16px 10px; }
+      @media (max-width: 640px), (max-height: 860px) {
+        #results { justify-content: flex-start; gap: 8px; padding-top: max(62px, env(safe-area-inset-top)); }
+        .res h2 { font-size: 26px; }
+        .res-day { margin-bottom: 2px; }
+        .res .row { font-size: 14px; padding: 0; }
+        .res .row br { display: none; }
+        .res .row small::before { content: " · "; }
+        .res .tot { font-size: 18px; margin-top: 3px; padding-top: 3px; }
+      }
+      @media (min-width: 821px) and (max-height: 860px) {
+        #results { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; align-items: start; gap: 12px 14px; }
+        #results > button { grid-column: 1 / -1; justify-self: center; }
+      }
 
       /* vittoria */
       #win { justify-content: center; gap: 12px; background: rgba(8, 20, 48, 0.25); }
@@ -288,6 +356,10 @@
     <div id="title" class="screen">
       <h1 class="logo"><span class="a">Pinguino</span><span class="b">Volante</span></h1>
       <p class="tag">Pino non sa volare. Ancora.</p>
+      <div id="title-board" class="panel">
+        <div class="board-head">CLASSIFICA · DISTANZA</div>
+        <div id="board-title"></div>
+      </div>
       <div class="spacer"></div>
       <div class="cta">
         <form id="nick" class="nick" autocomplete="off">
@@ -311,11 +383,7 @@
           </ul>
         </div>
         <p class="hint" id="title-hint">Frecce per ruotare Pino · Spazio per i razzi</p>
-        <p class="small">Il nick lo vede solo Davide, la classifica pubblica è anonima.</p>
-      </div>
-      <div id="title-board" class="panel">
-        <div class="board-head">CLASSIFICA</div>
-        <ol id="board-title" class="board"></ol>
+        <p class="small">Il nick compare in classifica.</p>
       </div>
     </div>
 
@@ -353,9 +421,12 @@
     <div id="results" class="screen" hidden>
       <div class="panel res" id="res"></div>
       <div class="panel res-board">
+        <div class="lb-score">
+          <div><small>QUESTO VOLO</small><b id="lb-now">0 m</b></div>
+          <div class="r"><small>RECORD</small><b id="lb-rec">0 m</b></div>
+        </div>
         <div class="board-head">CLASSIFICA · DISTANZA</div>
-        <ol id="board-res" class="board"></ol>
-        <div id="rank">&nbsp;</div>
+        <div id="board-res"></div>
       </div>
       <button id="to-shop" class="big" type="button">AL NEGOZIO</button>
     </div>

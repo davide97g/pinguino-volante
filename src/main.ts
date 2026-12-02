@@ -28,7 +28,7 @@ import { ART, loadArt } from "./art";
 import { drawSpriteRider, spritesReady } from "./sprite-rider";
 import { buildGags, GAG_LINES, gagSprite, gagX, gagY, hasSkyArt, type Gag } from "./sky";
 import { drawFar, drawGround, drawHills, drawMarkers, drawRamp, drawRecordFlag, drawSky, drawSpires, label, star, sx, sy, type View } from "./scenery";
-import { board, player, setNick, submit, type Board } from "./scores";
+import { board, player, setNick, shownName, submit, type Board } from "./scores";
 import { buildRamp, flightTime, newFlyer, rampAt, STALL, step, type Flyer, type Ramp } from "./sim";
 import { buildSpires, ground } from "./world";
 
@@ -110,7 +110,6 @@ const ui = {
   money: $("money"),
   date: $("date"),
   res: $("res"),
-  rank: $("rank"),
   mute: $("mute"),
 };
 
@@ -338,16 +337,43 @@ ui.reset.addEventListener("click", () => {
 });
 if (isTouch) $("title-hint").textContent = "Tasti ▲▼ per ruotare Pino · RAZZO per la spinta";
 
-function renderBoard(el: HTMLElement, b: Board | null) {
+// Classifica "a podio": i primi tre sui gradini (2° · 1° · 3°), sotto la lista, poi la tua riga.
+// mini = schermata iniziale: podio piccolo + due righe.
+const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const TU = `<span class="pill">TU</span>`;
+function who(r: { tag: string; name: string | null }, me: boolean) {
+  return `<b class="nm${r.name ? "" : " anon"}"><i>${esc(shownName(r))}</i>${me ? TU : ""}</b>`;
+}
+function renderBoard(el: HTMLElement, b: Board | null, mini = false) {
   if (!b || !b.rows.length) {
-    el.innerHTML = b ? "<li class='empty'>Nessuno ancora: il primo sei tu</li>" : "<li class='empty'>Classifica offline</li>";
+    el.innerHTML = `<p class="lb-empty">${b ? "Nessuno ancora: il primo sei tu" : "Classifica offline"}</p>`;
     return;
   }
-  const fmt = (n: number) => `${fmtNum(n)} m`;
-  el.innerHTML = b.rows.map((r) => `<li class="${r.me ? "me" : ""}"><span>${r.rank}</span><b>${r.me ? "TU" : r.tag}</b><em>${fmt(r.score)}</em></li>`).join("");
-  if (b.me && b.me.rank && !b.rows.some((r) => r.me)) el.innerHTML += `<li class="me"><span>${b.me.rank}</span><b>TU</b><em>${fmt(b.me.score)}</em></li>`;
+  const m = (n: number) => `${fmtNum(n)} m`;
+  const pods = b.rows
+    .slice(0, 3)
+    .map(
+      (r, i) =>
+        `<div class="pod p${i + 1}${r.me ? " me" : ""}">${i === 0 ? `<div class="crown">👑</div>` : ""}<div class="who">${who(r, !!r.me)}</div><div class="pts">${m(r.score)}</div><div class="block">${r.rank}</div></div>`,
+    )
+    .join("");
+  // lista: almeno fino al 6°, fino al 10° se c'è altezza
+  const more = mini ? 2 : innerHeight >= 900 ? 7 : innerHeight >= 780 ? 5 : 3;
+  const rest = b.rows.slice(3, 3 + more);
+  let list = rest.map((r) => `<li class="${r.me ? "me" : ""}"><span>${r.rank}</span>${who(r, !!r.me)}<em>${m(r.score)}</em></li>`).join("");
+  const shown = b.rows.slice(0, 3 + more).some((r) => r.me);
+  if (b.me && b.me.rank && !shown) list += `<li class="gap">···</li><li class="me"><span>${b.me.rank}</span>${who(b.me, true)}<em>${m(b.me.score)}</em></li>`;
+  let next = "";
+  if (!mini && b.me && b.me.rank) {
+    if (b.me.rank === 1) next = "Sei in testa!";
+    else if (b.next) next = `+${m(b.next.score - b.me.score + 1)} e superi "${esc(shownName(b.next))}" (${b.next.rank}°)`;
+  }
+  el.innerHTML = `<div class="podium">${pods}</div>${list ? `<ol class="lb-list">${list}</ol>` : ""}${next ? `<p class="lb-next">${next}</p>` : ""}`;
 }
-void board(5).then((b) => renderBoard($("board-title"), b));
+void board(10).then((b) => {
+  lastBoard = b;
+  renderBoard($("board-title"), b, true);
+});
 
 const fmtNum = (n: number) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
@@ -859,7 +885,8 @@ function endRun(quit: boolean) {
         if (record) setTimeout(() => sfx.record(), 250);
       }
     }, t0 + i * 35);
-  ui.rank.textContent = " ";
+  $("lb-now").textContent = `${fmtNum(dist)} m`;
+  $("lb-rec").textContent = `${fmtNum(save.best)} m`;
   renderBoard($("board-res"), lastBoard);
   shownAt = performance.now();
   music("shop");
@@ -867,13 +894,13 @@ function endRun(quit: boolean) {
     showWin(day);
   } else show("results");
   if (dist > 0) {
-    void submit(dist, alt, kmh).then((rank) => {
-      if (rank) ui.rank.textContent = `Sei ${rank}° in classifica`;
-      return board(5);
-    }).then((b) => {
-      lastBoard = b;
-      renderBoard($("board-res"), b);
-    });
+    void submit(dist, alt, kmh)
+      .then(() => board(10))
+      .then((b) => {
+        lastBoard = b;
+        renderBoard($("board-res"), b);
+        renderBoard($("board-title"), b, true);
+      });
   }
 }
 let lastBoard: Board | null = null;
