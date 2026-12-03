@@ -11,7 +11,7 @@ export type Pose = {
   wind: number; // 0..1
   boost: boolean;
   sled: number; // livello della slitta (0..5)
-  wing: number; // livello delle ali (0..5)
+  wing: number; // cosa per volare (indice del negozio, 0..10)
   rocket: number; // livello dei razzi (0..5)
   flying?: boolean;
   blink?: boolean;
@@ -32,7 +32,8 @@ function sf(g: CanvasRenderingContext2D, fill: string, w = 2.2) {
 
 function drawWings(g: CanvasRenderingContext2D, p: Pose, fl: number) {
   const w = p.wind;
-  switch (p.wing) {
+  // disegni a mano solo per le 6 ali storiche: le cose nuove per volare usano la più simile
+  switch ([0, 1, 2, 2, 4, 3, 4, 4, 3, 5, 5][p.wing] ?? 0) {
     case 1: {
       // sciarpa lunghissima a mantello
       g.beginPath();

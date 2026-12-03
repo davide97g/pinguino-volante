@@ -12,7 +12,11 @@ import {
   RAMP_LIP,
   SLED_DRAG,
   SLED_FRICTION,
+  SNOW_BASE,
+  SNOW_MUL,
+  SNOW_DAMP,
   TIME_SCALE,
+  WING_CHUTE,
   WING_DRAG,
   WING_LIFT,
   type Levels,
@@ -206,6 +210,9 @@ export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number) {
     f.th = wrap(f.th + turn);
     aero(f, lv, dt, false);
     f.vy -= G * dt;
+    // ombrello e parapendio: frenano la discesa (solo quando si scende)
+    const chute = WING_CHUTE[lv.ali];
+    if (chute && f.vy < 0) f.vy = Math.min(0, f.vy + chute * f.vy * f.vy * airDensity(f.y) * dt);
     if (f.boosting) {
       f.vx += Math.cos(f.th) * thrust * dt;
       f.vy += Math.sin(f.th) * thrust * dt;
@@ -232,7 +239,10 @@ export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number) {
     const drag = res ? res.ax : 0;
     // attrito: la slitta sotto la pancia
     const load = Math.max(0, G - liftUp);
-    vt += (drag - Math.sign(vt) * SLED_FRICTION[lv.slitta] * load) * dt;
+    // sulla neve frena molto più che sullo scivolo: attrito fisso + una parte che cresce con la velocità,
+    // così una scivolata lunga si spegne in pochi secondi invece di trascinarsi
+    const mu = SNOW_BASE + SLED_FRICTION[lv.slitta] * SNOW_MUL;
+    vt += (drag - Math.sign(vt) * (mu * load + SNOW_DAMP * vt)) * dt;
     if (f.boosting) vt += Math.cos(f.th) * thrust * dt;
     if (vt < 0) vt = 0;
     f.vx = vt;

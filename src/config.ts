@@ -41,15 +41,20 @@ export const SHOP: Category[] = [
   },
   {
     key: "ali",
-    title: "Alianti",
-    blurb: "Più portanza: si plana più a lungo e si risale meglio.",
+    title: "Per volare",
+    blurb: "Dall'aereo di carta alle ali dell'aurora: ognuno vola a modo suo.",
     items: [
-      { name: "Pinne e basta", desc: "Si sbattono forte. Plana come un sasso.", cost: 0 },
-      { name: "Sciarpa a mantello", desc: "La sciarpa della nonna, aperta al vento.", cost: 50 },
-      { name: "Aquilone a rombi", desc: "Trovato impigliato in una boa.", cost: 400 },
-      { name: "Ali di tela cerata", desc: "Cucite con le pinne. Quasi vere.", cost: 1250 },
-      { name: "Deltaplano artico", desc: "Telaio d'alluminio, tela blu ghiaccio.", cost: 4050 },
-      { name: "Ali dell'albatro", desc: "Prestate da un amico. Volano da sole.", cost: 8500 },
+      { name: "Aereo di carta", desc: "Piegato col giornale di ieri. Plana, un pochino.", cost: 0 },
+      { name: "Sciarpa a mantello", desc: "La sciarpa della nonna, aperta al vento.", cost: 30 },
+      { name: "Ombrello della nonna", desc: "Frena la caduta: si scende piano piano.", cost: 60 },
+      { name: "Aquilone a rombi", desc: "Trovato impigliato in una boa.", cost: 150 },
+      { name: "Parapendio", desc: "Vela enorme: tiene su tantissimo, ma è lento.", cost: 420 },
+      { name: "Ali di tela cerata", desc: "Cucite con le pinne. Quasi vere.", cost: 1000 },
+      { name: "Deltaplano artico", desc: "Telaio d'alluminio, tela blu ghiaccio.", cost: 1800 },
+      { name: "Aliante di balsa", desc: "Ali lunghe e sottili: plana lontanissimo.", cost: 3000 },
+      { name: "Tuta alare", desc: "Poca ala, pochissimo attrito: si va come un falco.", cost: 3600 },
+      { name: "Ali dell'albatro", desc: "Prestate da un amico. Volano da sole.", cost: 4600 },
+      { name: "Ali dell'aurora", desc: "Brillano di verde e viola. Nessuno sa come.", cost: 6200 },
     ],
   },
   {
@@ -58,7 +63,7 @@ export const SHOP: Category[] = [
     blurb: "Spinta dove punta il becco. Spazio per accenderli.",
     items: [
       { name: "Niente razzi", desc: "Si vola solo di planata.", cost: 0 },
-      { name: "Bottiglia frizzante", desc: "Agitata bene: una spinta gentile.", cost: 110 },
+      { name: "Bottiglia frizzante", desc: "Agitata bene: una spinta gentile.", cost: 80 },
       { name: "Razzetto di latta", desc: "Fischia, fuma, spinge.", cost: 900 },
       { name: "Doppio razzo", desc: "Uno per lato, spinta doppia.", cost: 2900 },
       { name: "Motore a getto", desc: "Ruggisce come una tempesta.", cost: 6700 },
@@ -71,7 +76,7 @@ export const SHOP: Category[] = [
     blurb: "Quanti secondi restano accesi i razzi.",
     items: [
       { name: "Un goccio", desc: "Un colpo di tosse del razzo.", cost: 0 },
-      { name: "Borraccia", desc: "Un po' di spinta in più.", cost: 70 },
+      { name: "Borraccia", desc: "Un po' di spinta in più.", cost: 50 },
       { name: "Tanica", desc: "Il razzo resta acceso più a lungo.", cost: 650 },
       { name: "Bidone", desc: "Pesante, ma dura tanto.", cost: 1650 },
       { name: "Serbatoio", desc: "Spinta per mezzo volo.", cost: 5050 },
@@ -85,13 +90,22 @@ export const UPGRADES = SHOP;
 export type Levels = Record<UpKey, number>;
 
 // statistiche per oggetto
-export const RAMP_DROP = [10, 20, 34, 55, 85, 130]; // dislivello dello scivolo (m)
+export const RAMP_DROP = [40, 50, 62, 78, 100, 130]; // dislivello dello scivolo (m)
 export const RAMP_LIP = [3, 6, 10, 16, 24, 34]; // altezza del dente sopra la banchisa (m)
 export const RAMP_EXIT = [10, 14, 18, 22, 25, 28]; // angolo di uscita (gradi)
 export const SLED_FRICTION = [0.12, 0.08, 0.055, 0.038, 0.026, 0.016]; // attrito radente
+// a terra, dopo l'atterraggio: la neve frena più dello scivolo (la slitta buona aiuta ancora un po')
+export const SNOW_BASE = 0.22;
+export const SNOW_MUL = 1.5;
+export const SNOW_DAMP = 0.35; // smorzamento proporzionale alla velocità (1/s)
 export const SLED_DRAG = [1.3, 1.15, 1.0, 0.86, 0.74, 0.62]; // moltiplicatore della resistenza del corpo
-export const WING_LIFT = [0.045, 0.085, 0.13, 0.18, 0.24, 0.31]; // portanza per v² e per radiante
-export const WING_DRAG = [0.0004, 0.0006, 0.0007, 0.0008, 0.0009, 0.001]; // resistenza propria dell'ala
+// per ogni cosa che vola: portanza per v² e per radiante, resistenza propria, freno da paracadute (resistenza in
+// più solo quando si scende: ombrello e parapendio cadono piano ma vanno piano)
+export const WING_LIFT = [0.22, 0.24, 0.22, 0.26, 0.29, 0.28, 0.31, 0.34, 0.25, 0.37, 0.43];
+export const WING_DRAG = [0.0005, 0.0006, 0.0012, 0.0007, 0.0016, 0.0008, 0.0009, 0.0007, 0.0004, 0.001, 0.0009];
+export const WING_CHUTE = [0, 0, 0.12, 0, 0.06, 0, 0, 0, 0, 0, 0];
+// come lo dice il negozio
+export const WING_STYLE = ["plana un po'", "plana", "scende piano", "plana", "sale e galleggia", "plana bene", "plana forte", "plana lontanissimo", "velocissima", "vola da sola", "magica"];
 export const PITCH_RATE = 2.6; // rad/s reali con la freccia premuta
 export const BOOST_THRUST = [0, 26, 38, 54, 74, 100]; // m/s²
 export const BOOST_FUEL = [0.6, 0.8, 1.1, 1.6, 2.2, 3]; // secondi reali di razzo
@@ -99,10 +113,10 @@ export const fuelOf = (lv: { razzi: number; carburante: number }) => (lv.razzi >
 
 // paga a fine giornata: distanza, quota massima, velocità massima, durata del volo
 export const PAY = {
-  perMeter: 0.35,
-  perAltitude: 0.5,
-  perKmh: 0.2,
-  perSecond: 1.5,
+  perMeter: 0.21,
+  perAltitude: 0.3,
+  perKmh: 0.12,
+  perSecond: 0.9,
   perGag: 8, // ogni incontro nel cielo
 };
 
@@ -110,7 +124,7 @@ export const PAY = {
 export type StatKey = "dist" | "alt" | "kmh" | "time";
 export type Goal = { stat: StatKey; value: number; reward: number };
 const tiers = (stat: StatKey, values: number[], base: number): Goal[] =>
-  values.map((value, i) => ({ stat, value, reward: Math.round((base * (1 + i * 1.5)) / 10) * 10 }));
+  values.map((value, i) => ({ stat, value, reward: Math.round((base * 0.7 * (1 + i * 1.5)) / 10) * 10 }));
 export const GOALS: Goal[] = [
   ...tiers("dist", [100, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000], 60),
   ...tiers("alt", [10, 25, 50, 100, 200, 350, 500, 750, 1000], 60),

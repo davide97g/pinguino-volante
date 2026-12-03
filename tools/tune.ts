@@ -61,8 +61,8 @@ for (let day = 1; day <= 80; day++) {
     break;
   }
 }
-const full: Levels = { rampa: 5, slitta: 5, ali: 5, razzi: 5, carburante: 5 };
+const full: Levels = { rampa: 5, slitta: 5, ali: 10, razzi: 5, carburante: 5 };
 const fb = stats(best(full));
 console.log("tutto al massimo:", fb.dist.toFixed(0), "m", fb.alt.toFixed(0), "m quota", fb.kmh.toFixed(0), "km/h");
-const glideOnly: Levels = { rampa: 5, slitta: 5, ali: 5, razzi: 0, carburante: 0 };
+const glideOnly: Levels = { rampa: 5, slitta: 5, ali: 10, razzi: 0, carburante: 0 };
 console.log("massimo senza razzi:", stats(best(glideOnly)).dist.toFixed(0), "m");

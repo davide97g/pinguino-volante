@@ -20,6 +20,7 @@ import {
   TARGETS,
   TIME_SCALE,
   WING_LIFT,
+  WING_STYLE,
   type Levels,
   type StatKey,
   type UpKey,
@@ -45,6 +46,7 @@ type Save = {
   won: boolean;
   wonRun: number;
   playTime: number;
+  v?: number; // 2 = cose per volare a 11 voci
 };
 const KEY = "pinguino-volante-v3";
 const fresh = (): Save => ({
@@ -59,11 +61,17 @@ const fresh = (): Save => ({
   won: false,
   wonRun: 0,
   playTime: 0,
+  v: 2,
 });
 function load(): Save {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (s && typeof s.money === "number") return { ...fresh(), ...s, lv: { ...fresh().lv, ...s.lv } };
+    if (s && typeof s.money === "number") {
+      const out: Save = { ...fresh(), ...s, lv: { ...fresh().lv, ...s.lv } };
+      // v11: da 6 ali a 11 cose per volare, gli oggetti vecchi tengono il loro posto
+      if (!s.v) out.lv.ali = [0, 1, 3, 5, 6, 9][out.lv.ali] ?? 0;
+      return out;
+    }
   } catch {
     /* niente */
   }
@@ -405,7 +413,7 @@ function statLine(k: UpKey, l: number): string {
     case "slitta":
       return `attrito ${Math.round((SLED_FRICTION[l] / SLED_FRICTION[0]) * 100)}% · aria ${Math.round((SLED_DRAG[l] / SLED_DRAG[0]) * 100)}%`;
     case "ali":
-      return l ? `portanza ×${(WING_LIFT[l] / WING_LIFT[0]).toFixed(1).replace(".", ",")}` : "portanza ×1";
+      return `${WING_STYLE[l]} · portanza ×${(WING_LIFT[l] / WING_LIFT[0]).toFixed(1).replace(".", ",")}`;
     case "razzi":
       return l ? `spinta ${BOOST_THRUST[l]} m/s²` : "nessuna spinta";
     case "carburante":
@@ -1081,7 +1089,7 @@ function drawTitleRider() {
 // il titolo mostra ogni tanto un'ala diversa: Pino prova tutto
 // (?wing=N la blocca: serve per la copertina)
 const forcedWing = parseInt(new URLSearchParams(location.search).get("wing") ?? "", 10);
-const titleWing = () => (forcedWing >= 0 && forcedWing <= 5 ? forcedWing : Math.floor(clock / 3) % 6);
+const titleWing = () => (forcedWing >= 0 && forcedWing <= 10 ? forcedWing : Math.floor(clock / 3) % 11);
 
 function drawParts(v: View) {
   for (const p of parts) {

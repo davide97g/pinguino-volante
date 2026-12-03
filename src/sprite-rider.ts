@@ -4,6 +4,24 @@ import { SPR, type Sprite } from "./art";
 import type { Pose } from "./rider";
 
 const U = 40;
+
+// aggancio di ogni cosa per volare (indice del negozio): larghezza in metri, punto d'aggancio dello sprite (0..1),
+// dove va rispetto al sedile in volo, rotazione, quanto sbatte al vento
+type Rig = { w: number; ax: number; ay: number; x: number; y: number; rot: number; flap: number };
+const back = (w: number): Rig => ({ w, ax: 0.9, ay: 0.72, x: 6, y: -30, rot: -0.08, flap: 1 });
+const RIG: Rig[] = [
+  { w: 1.9, ax: 0.52, ay: 0.95, x: 2, y: -26, rot: -0.04, flap: 0.6 }, // aereo di carta, il cappio sulla schiena
+  back(2.38), // sciarpa
+  { w: 1.9, ax: 0.74, ay: 0.96, x: 16, y: -28, rot: -0.3, flap: 1.2 }, // ombrello tenuto in alto
+  back(2.56), // aquilone
+  { w: 3.1, ax: 0.5, ay: 0.98, x: 0, y: -28, rot: -0.06, flap: 0.5 }, // parapendio: vela sopra, cavi alla schiena
+  back(2.74), // tela cerata
+  back(2.92), // deltaplano
+  { w: 3.4, ax: 0.6, ay: 0.85, x: 4, y: -26, rot: -0.04, flap: 0.4 }, // aliante di balsa
+  { w: 3.0, ax: 0.42, ay: 0.5, x: -10, y: -14, rot: -0.1, flap: 0.6 }, // tuta alare, dietro al corpo
+  back(3.1), // albatro
+  { w: 3.3, ax: 0.92, ay: 0.8, x: 8, y: -30, rot: -0.08, flap: 1 }, // aurora
+];
 // disegna lo sprite largo w (unità) con il punto (ax, ay) dello sprite (0..1) in (x, y)
 function put(g: CanvasRenderingContext2D, s: Sprite, x: number, y: number, w: number, ax = 0.5, ay = 0.5, rot = 0) {
   const h = (w * s.h) / s.w;
@@ -37,16 +55,18 @@ export function drawSpriteRider(g: CanvasRenderingContext2D, p: Pose) {
   const fly = !!p.flying;
   const body = SPR.pino![fly ? 1 : 0]!;
   const sled = SPR.slitta?.[p.sled] ?? null;
-  const wing = p.wing > 0 ? (SPR.ali?.[p.wing] ?? null) : null;
+  const wing = SPR.ali?.[p.wing] ?? null;
   const rocket = p.rocket > 0 ? (SPR.razzi?.[p.rocket] ?? null) : null;
   const flap = Math.sin(p.t * 9) * 0.03 * (0.3 + p.wind);
 
-  // ali: l'aggancio (la fibbia, in basso a destra dello sprite) sulla spalla
+  // cosa per volare: ognuna col suo aggancio (punto dello sprite) messo sulla spalla, o sopra la testa
   if (wing) {
-    const len = U * (2.2 + p.wing * 0.18);
-    // spalla: in volo sul dorso, da seduto dietro la testa
-    const sh = fly ? { x: 6, y: -30 } : { x: -10, y: -40 };
-    put(g, wing, sh.x, sh.y, fly ? len : len * 0.85, 0.9, 0.72, (fly ? -0.08 : 0.06) + flap);
+    const r = RIG[p.wing] ?? RIG[1];
+    const len = U * r.w;
+    // da seduto tutto un po' più indietro e più piccolo
+    const x = fly ? r.x : r.x - 16;
+    const y = fly ? r.y : r.y - 10;
+    put(g, wing, x, y, fly ? len : len * 0.85, r.ax, r.ay, (fly ? r.rot : r.rot + 0.14) + flap * r.flap);
   }
   // razzo sotto la slitta, ugello a sinistra
   if (rocket) {

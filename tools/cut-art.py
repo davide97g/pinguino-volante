@@ -9,9 +9,9 @@ ROOT = Path(__file__).resolve().parent.parent / "art"
 RAW, OUT = ROOT / "raw", ROOT / "out"
 OUT.mkdir(exist_ok=True)
 # foglio -> (chiave nel gioco, primo indice): le ali e i razzi partono da 1 (lo 0 è "niente")
-SHEETS = {"penguin": ("pino", 0), "sleds": ("slitta", 0), "wings": ("ali", 1), "rockets": ("razzi", 1), "fuel": ("carburante", 0), "ramps": ("rampa", 0), "sky": ("cielo", 0), "clouds": ("nuvole", 0)}
+SHEETS = {"penguin": ("pino", 0), "sleds": ("slitta", 0), "wings": ("ali", 1), "rockets": ("razzi", 1), "fuel": ("carburante", 0), "ramps": ("rampa", 0), "sky": ("cielo", 0), "clouds": ("nuvole", 0), "wings2": ("volo", 0)}
 # quanti oggetti per riga in ogni foglio
-LAYOUT = {"penguin": [3], "sleds": [3, 3], "wings": [3, 2], "rockets": [3, 2], "fuel": [3, 3], "ramps": [3, 3], "sky": [3, 3, 3], "clouds": [2, 2]}
+LAYOUT = {"penguin": [3], "sleds": [3, 3], "wings": [3, 2], "rockets": [3, 2], "fuel": [3, 3], "ramps": [3, 3], "sky": [3, 3, 3], "clouds": [2, 2], "wings2": [3, 3]}
 MAXW = 420  # lato massimo dello sprite esportato
 
 def key(a):
@@ -84,4 +84,9 @@ for sheet, (k, first) in SHEETS.items():
         names.append(name)
     manifest[k] = [None] * first + names
     print(sheet, len(items), "sprite")
+# le cose per volare nell'ordine del negozio: wings.png (vecchie ali-1..5) e wings2.png (volo-0..5) mescolate
+if "ali" in manifest and "volo" in manifest:
+    a, v = manifest["ali"], manifest.pop("volo")
+    # aereo di carta, sciarpa, ombrello, aquilone, parapendio, tela cerata, deltaplano, balsa, tuta alare, albatro, aurora
+    manifest["ali"] = [v[0], a[1], v[1], a[2], v[2], a[3], a[4], v[3], v[4], a[5], v[5]]
 json.dump(manifest, open(OUT / "manifest.json", "w"), indent=1)
