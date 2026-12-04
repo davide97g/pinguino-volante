@@ -20,17 +20,22 @@ import {
   TARGETS,
   TIME_SCALE,
   WING_LIFT,
+  activeMissions,
+  missionText,
+  type Mission,
+  type MissionStats,
   WING_STYLE,
   type Levels,
   type StatKey,
   type UpKey,
 } from "./config";
-import { ART, loadArt } from "./art";
+import { ART, loadArt, SPR } from "./art";
 import { drawSpriteRider, spritesReady } from "./sprite-rider";
 import { buildGags, GAG_LINES, gagSprite, gagX, gagY, hasSkyArt, type Gag } from "./sky";
 import { drawFar, drawGround, drawHills, drawMarkers, drawRamp, drawRecordFlag, drawSky, drawSpires, label, star, sx, sy, type View } from "./scenery";
 import { board, player, setNick, shownName, submit, type Board } from "./scores";
-import { buildRamp, flightTime, newFlyer, rampAt, STALL, step, type Flyer, type Ramp } from "./sim";
+import { buildRamp, flightTime, jumpWindow, newFlyer, PERFECT, rampAt, STALL, step, type Flyer, type Ramp } from "./sim";
+import { buildPickups, collect, comboMult, newHaul, pickR, type Haul, type Pick } from "./pickups";
 import { buildSpires, ground } from "./world";
 
 // ---------- salvataggio ----------
@@ -46,6 +51,8 @@ type Save = {
   won: boolean;
   wonRun: number;
   playTime: number;
+  mdone: string[]; // missioni finite
+  streak: number; // stacchi perfetti di fila, tra un volo e l'altro
   v?: number; // 2 = cose per volare a 11 voci
 };
 const KEY = "pinguino-volante-v3";
@@ -61,6 +68,8 @@ const fresh = (): Save => ({
   won: false,
   wonRun: 0,
   playTime: 0,
+  mdone: [],
+  streak: 0,
   v: 2,
 });
 function load(): Save {
@@ -131,6 +140,29 @@ const spires = buildSpires();
 const gags = buildGags();
 const gagOrder = [...gags.filter((x) => x.kind === "nuvola"), ...gags.filter((x) => x.kind !== "nuvola")];
 const met = new Set<number>(); // gag incontrate in questo volo
+const picks: Pick[] = buildPickups();
+const taken = new Set<number>(); // prese in questo volo
+let haul: Haul = newHaul();
+let bounceN = 0; // rimbalzi in questo volo
+let runDone: Mission[] = []; // missioni finite in questo volo
+let slow = 0; // rallentatore (secondi reali)
+let jumpEdge = false; // ▲ appena premuto (stacco)
+let jumpShown = false;
+
+// il fantasma del record: la traiettoria del volo più lungo (x, y, assetto ogni GHOST_DT di simulazione)
+const GHOST_KEY = "pinguino-volante-ghost";
+const GHOST_DT = 0.12;
+type Ghost = { d: number; p: number[] };
+let ghost: Ghost | null = (() => {
+  try {
+    const g = JSON.parse(localStorage.getItem(GHOST_KEY) || "null");
+    return g && Array.isArray(g.p) ? (g as Ghost) : null;
+  } catch {
+    return null;
+  }
+})();
+let rec: number[] = [];
+let recT = 0;
 
 let ramp: Ramp = buildRamp(save.lv.rampa);
 let f: Flyer = newFlyer(save.lv, ramp);
@@ -205,11 +237,13 @@ window.addEventListener("keydown", (e) => {
   if (e.repeat) return;
   keys.add(k);
   if (paused) return;
+  if (state === "fly" && ["arrowup", "w", "arrowleft", "a"].includes(k)) jumpEdge = true;
   if (state === "ready" && (k === " " || k === "arrowup" || k === "enter" || k === "w")) startRun();
   else if (state === "shop") {
     if (k === " ") goFly();
     else shopKey(k);
-  } else if (state === "results" && (k === " " || k === "enter")) toShop();
+  } else if (state === "results" && (k === " " || k === "enter")) resultsPrimary();
+  else if (state === "results" && k === "r") flyAgain();
   else if (state === "title" && k === "enter" && !typing(e)) play();
   else if (state === "story" && (k === " " || k === "enter")) storyNext();
   else if (state === "win" && (k === " " || k === "enter")) afterWin();
@@ -238,6 +272,7 @@ function holdButton(id: string, on: (v: boolean) => void) {
 }
 holdButton("t-up", (v) => {
   touch.up = v;
+  if (v && state === "fly") jumpEdge = true;
   if (v && state === "ready") startRun();
 });
 holdButton("t-down", (v) => (touch.down = v));
@@ -248,6 +283,7 @@ holdButton("t-boost", (v) => {
 canvas.addEventListener("pointerdown", (e) => {
   if (e.pointerType !== "mouse") isTouch = true;
   initAudio();
+  if (state === "fly" && !paused) jumpEdge = true;
   if (state === "ready" && !paused) startRun();
 });
 
@@ -308,10 +344,12 @@ $("howto-btn").addEventListener("click", () => {
 });
 
 // ---------- la storia: tre vignette prima del primo giorno ----------
+// il meme del pinguino che se ne va (gennaio 2026): la colonia va al mare, lui verso le montagne
 const STORY = [
-  { pose: 2, text: "Nella colonia tutti dicono la stessa cosa: «I pinguini non volano»." },
-  { pose: 0, text: "Pino non ci sta. Ha un berretto a righe, degli occhialoni e un mucchietto di neve." },
-  { pose: 1, text: "Ogni giorno un lancio. Ogni lancio, qualche pesce per migliorare l'attrezzatura. Fino a volare davvero." },
+  { img: "story-1", pose: 2, text: "Antartide. Ogni giorno la colonia cammina verso il mare. Tutti insieme, tutti dalla stessa parte." },
+  { img: "story-2", pose: 0, text: "Uno si ferma. Si gira. Guarda le montagne." },
+  { img: "story-3", pose: 2, text: "<b>Ma perché?</b><br>Nessuno lo sa. Se lo riporti alla colonia, lui riparte. Sempre verso le montagne." },
+  { img: "story-4", pose: 1, text: "Si chiama Pino. A piedi non ci arriverà mai: allora ha trovato un aereo di carta e un vassoio di latta." },
 ];
 let storyI = 0;
 function startStory() {
@@ -321,10 +359,13 @@ function startStory() {
 }
 function renderStory() {
   const st = STORY[storyI];
-  $("story-text").textContent = st.text;
-  $("story-art").innerHTML = ART.pino?.[st.pose] ? `<img src="${ART.pino[st.pose]}" alt="Pino">` : "";
-  ($("story-art") as HTMLElement).hidden = !ART.pino?.[st.pose];
-  $("story-next").textContent = storyI < STORY.length - 1 ? "AVANTI" : "AL NEGOZIO";
+  $("story-text").innerHTML = st.text;
+  const scene = ART.storia?.find((u) => u?.includes(st.img));
+  const art = $("story-art");
+  art.classList.toggle("scene", !!scene);
+  art.innerHTML = scene ? `<img src="${scene}" alt="">` : ART.pino?.[st.pose] ? `<img src="${ART.pino[st.pose]}" alt="Pino">` : "";
+  art.hidden = !scene && !ART.pino?.[st.pose];
+  $("story-next").textContent = storyI < STORY.length - 1 ? "AVANTI" : "VERSO LE MONTAGNE";
   $("story-dots").innerHTML = STORY.map((_, i) => `<i class="${i === storyI ? "on" : ""}"></i>`).join("");
 }
 function storyNext() {
@@ -424,7 +465,7 @@ function statLine(k: UpKey, l: number): string {
 type Tab = UpKey | "obiettivi";
 let tab: Tab = "rampa";
 function buildTabs() {
-  const tabs: { k: Tab; t: string }[] = [...SHOP.map((c) => ({ k: c.key as Tab, t: c.title })), { k: "obiettivi", t: "Obiettivi" }];
+  const tabs: { k: Tab; t: string }[] = [...SHOP.map((c) => ({ k: c.key as Tab, t: c.title })), { k: "obiettivi", t: "Missioni" }];
   ui.tabs.innerHTML = tabs
     .map((x, i) => `<button type="button" role="tab" data-t="${x.k}"><span class="tk">${i + 1}</span>${x.k === "obiettivi" ? "🏆" : itemArt(x.k as UpKey, ART[x.k as UpKey] ? 3 : 0)}<b>${x.t}</b></button>`)
     .join("");
@@ -506,7 +547,12 @@ function renderItems(k: UpKey) {
 function renderGoals() {
   ui.items.className = "goals";
   const by = (s: StatKey) => GOALS.filter((g) => g.stat === s);
-  ui.items.innerHTML = (Object.keys(STAT_LABEL) as StatKey[])
+  const ms = activeMissions(save.mdone);
+  ui.items.innerHTML =
+    `<div class="goal-col mis-col"><h4>Missioni (${save.mdone.length} fatte)</h4>${ms
+      .map((m) => `<div class="goal"><span>○ ${missionText(m)}</span><b>${fish(m.reward)}</b></div>`)
+      .join("")}</div>` +
+    (Object.keys(STAT_LABEL) as StatKey[])
     .map(
       (s) =>
         `<div class="goal-col"><h4>${STAT_LABEL[s]}</h4>${by(s)
@@ -596,6 +642,15 @@ function prepRun() {
   f = newFlyer(save.lv, ramp);
   marks = [];
   met.clear();
+  taken.clear();
+  haul = newHaul();
+  bounceN = 0;
+  runDone = [];
+  slow = 0;
+  jumpEdge = false;
+  jumpShown = false;
+  rec = [];
+  recT = 0;
   endT = 0;
   winNow = false;
   dizzy = 0;
@@ -616,6 +671,8 @@ function startRun() {
   if (state !== "ready") return;
   state = "fly";
   sfx.go();
+  // la colonia guarda Pino che se ne va
+  pop(ramp.topX - 6, ramp.topY + 4, pick(["Ma perché?", "Di nuovo?!", "Torna qui!", "Il mare è dall'altra parte!", "Ma perché?"]), "#f4f9fc", 18);
   emit(f.x, f.y, 10, { color: DUST, speed: 3, size: 3, max: 0.6, kind: "puff" });
 }
 
@@ -623,8 +680,9 @@ const befScale = () => Math.max(cam.k, Math.min(W, H) / 15);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 function updateFly(dt: number) {
-  // dt reale; il mondo gira TIME_SCALE volte più veloce
-  const gdt = dt * TIME_SCALE;
+  // dt reale; il mondo gira TIME_SCALE volte più veloce (meno durante il rallentatore)
+  slow = Math.max(0, slow - dt);
+  const gdt = dt * TIME_SCALE * (slow > 0 ? 0.3 : 1);
   // becco in su: ▲ o ◀ (antiorario); becco in giù: ▼ o ▶
   const up = keys.has("arrowup") || keys.has("arrowleft") || keys.has("w") || keys.has("a") || touch.up;
   const down = keys.has("arrowdown") || keys.has("arrowright") || keys.has("s") || keys.has("d") || touch.down;
@@ -633,7 +691,55 @@ function updateFly(dt: number) {
   const wasPhase = f.phase;
   const wasBoost = f.boosting;
   const hadFuel = f.fuel > 0;
-  step(f, save.lv, ramp, { pitch: (up ? 1 : 0) - (down ? 1 : 0), boost }, gdt);
+  const jump = jumpEdge;
+  jumpEdge = false;
+  step(f, save.lv, ramp, { pitch: (up ? 1 : 0) - (down ? 1 : 0), boost, jump }, gdt);
+  // stacco sul dente
+  if (f.jumpQ >= 0 && !jumpShown) {
+    jumpShown = true;
+    if (f.jumpQ === 0) {
+      pop(f.x, f.y + 4, "troppo presto!", "#ff8a7a", 18);
+      sfx.nope();
+    } else if (f.jumpQ >= PERFECT) {
+      pop(f.x, f.y + 5, "STACCO PERFETTO!", "#7dffb5", 26);
+      sfx.milestone();
+      slow = 0.45;
+      flash = Math.max(flash, 0.18);
+      shake = Math.max(shake, 0.4);
+      emit(f.x, f.y, 24, { color: "#7dffb5", speed: 9, size: 3, max: 0.8, kind: "star" });
+    } else {
+      pop(f.x, f.y + 4, f.jumpQ > 0.45 ? "Bello stacco!" : "Stacco!", "#ffd166", 20);
+      sfx.tick(6);
+    }
+  }
+  // pesci, pesci d'oro, anelli del vento
+  for (const h of collect(f, picks, taken, haul)) {
+    if (h.p.kind === "anello") {
+      sfx.ignite();
+      shake = Math.max(shake, 0.35);
+      flash = Math.max(flash, 0.1);
+      emit(h.p.x, h.p.y, 26, { color: "#9be7ff", speed: 12, size: 3, max: 0.7, kind: "spark" });
+      pop(h.p.x, h.p.y + 3, "VENTO!", "#9be7ff", 22);
+    } else if (h.p.kind === "oro") {
+      sfx.milestone();
+      slow = Math.max(slow, 0.25);
+      flash = Math.max(flash, 0.12);
+      emit(h.p.x, h.p.y, 30, { color: "#ffd166", speed: 10, size: 3, max: 1, kind: "star" });
+      pop(h.p.x, h.p.y + 2, `+${h.pay} 🐟 ORO!`, "#ffd166", 24);
+    } else {
+      sfx.tick(Math.min(24, h.combo));
+      emit(h.p.x, h.p.y, 6, { color: "#bfe8ff", speed: 4, size: 2.5, max: 0.5, kind: "spark" });
+      const m = comboMult(h.combo);
+      pop(h.p.x, h.p.y + 1.5, m > 1 ? `+${h.pay} ×${m}` : `+${h.pay}`, m > 1 ? "#ffb52e" : "#f4f9fc", 14 + Math.min(10, m * 2));
+      if (h.combo % 5 === 0) showBanner(`SERIE ${h.combo}!`, `pesci ×${comboMult(h.combo)}`, "#ffb52e");
+    }
+  }
+  // il fantasma: registra la traiettoria
+  while (recT <= f.t) {
+    rec.push(Math.round(f.x * 10) / 10, Math.round(f.y * 10) / 10, Math.round(f.th * 100) / 100);
+    recT += GHOST_DT;
+  }
+  checkMissions();
   if (f.boosting && !wasBoost) {
     sfx.ignite();
     shake = Math.max(shake, 0.6);
@@ -676,6 +782,8 @@ function updateFly(dt: number) {
     pop(f.x, f.y + 3, "PANCIATA!", "#ff8a7a", 24);
   } else if (f.impactKind === "bounce") {
     sfx.bounce(f.lastImpact);
+    bounceN++;
+    if (f.skips >= 2) pop(f.x, f.y + 3, `RIMBALZO ×${f.skips}`, "#9be7ff", 16 + Math.min(10, f.skips * 2));
     shake = Math.max(shake, Math.min(0.5, f.lastImpact / 40));
     emit(f.x, f.y, 18, { color: DUST, speed: 8, dir: Math.PI / 2, spread: 2, size: 5, max: 0.8, grav: 12, kind: "puff" });
   } else if (f.impactKind === "slide") {
@@ -692,7 +800,7 @@ function updateFly(dt: number) {
       if (!save.won) {
         winNow = true;
         sfx.win();
-        showBanner(`${fmtNum(GOAL)} m!`, "Pino vola davvero!", "#7dffb5");
+        showBanner("LE MONTAGNE!", "Ma perché? Perché sì.", "#7dffb5");
       } else showBanner(`${fmtNum(GOAL)} m`, "di nuovo!", "#7dffb5");
     } else {
       const first = t > save.best;
@@ -828,6 +936,30 @@ const BANNERS = ["I PINGUINI NON VOLANO", "PESCE FRESCO AL MOLO", "VAI PINO!", "
 
 // ---------- fine volo ----------
 let shownAt = 0;
+// ---------- missioni ----------
+const perfectNow = () => f.jumpQ >= PERFECT;
+function missionStats(): MissionStats {
+  return {
+    pesci: haul.fish + haul.gold,
+    serie: haul.bestCombo,
+    stacco: perfectNow() ? 1 : 0,
+    anelli: haul.rings,
+    rimbalzi: bounceN,
+    oro: haul.gold,
+    incontri: met.size,
+    fila: perfectNow() ? save.streak + 1 : 0,
+  };
+}
+function checkMissions() {
+  const st = missionStats();
+  for (const m of activeMissions(save.mdone)) {
+    if (runDone.includes(m) || st[m.kind] < m.n) continue;
+    runDone.push(m);
+    sfx.record();
+    showBanner("MISSIONE!", `${missionText(m)} · +${fish(m.reward)}`, "#7dffb5");
+  }
+}
+
 function endRun(quit: boolean) {
   if (state !== "fly" && state !== "ready") return;
   quietFlight();
@@ -842,6 +974,17 @@ function endRun(quit: boolean) {
     { k: "Durata del volo", v: `${secs.toFixed(1).replace(".", ",")} s`, pt: secs * PAY.perSecond, rec: secs > save.bestTime },
   ];
   if (met.size) rows.push({ k: "Incontri nel cielo", v: `${met.size} ${met.size === 1 ? "incontro" : "incontri"}`, pt: met.size * PAY.perGag });
+  const nFish = haul.fish + haul.gold;
+  if (nFish)
+    rows.push({
+      k: "Pesci presi",
+      v: `${nFish}${haul.gold ? ` (${haul.gold} d'oro)` : ""}${haul.bestCombo >= 5 ? ` · serie di ${haul.bestCombo}` : ""}`,
+      pt: haul.coins,
+    });
+  if (bounceN) rows.push({ k: "Rimbalzi", v: `${bounceN} ${bounceN === 1 ? "rimbalzo" : "rimbalzi"}`, pt: bounceN * PAY.perBounce });
+  if (perfectNow()) rows.push({ k: "Stacco perfetto", v: save.streak >= 1 ? `${save.streak + 1} di fila` : "dal dente", pt: PAY.stacco });
+  if (!quit)
+    for (const m of runDone) rows.push({ k: `Missione: ${missionText(m).toLowerCase()}`, v: "premio", pt: m.reward, goal: true });
   const got: Record<StatKey, number> = { dist, alt, kmh, time: secs };
   if (!quit)
     for (const gl of GOALS) {
@@ -859,6 +1002,17 @@ function endRun(quit: boolean) {
   save.bestKmh = Math.max(save.bestKmh, kmh);
   save.bestTime = Math.max(save.bestTime, secs);
   save.playTime += f.t / TIME_SCALE + 10;
+  if (!quit) for (const m of runDone) save.mdone.push(m.id);
+  save.streak = perfectNow() ? save.streak + 1 : 0;
+  // nuovo record: questo volo diventa il fantasma da battere
+  if (!quit && dist > (ghost?.d ?? 0) && dist > 0) {
+    ghost = { d: dist, p: rec };
+    try {
+      localStorage.setItem(GHOST_KEY, JSON.stringify(ghost));
+    } catch {
+      /* pazienza */
+    }
+  }
   const day = save.run;
   save.run++;
   if (winNow) {
@@ -870,10 +1024,21 @@ function endRun(quit: boolean) {
 
   // pannello
   const record = dist > 0 && rows[0].rec;
+  const nextMs = activeMissions(save.mdone);
+  const missionHtml =
+    `<div class="mis"><div class="mis-h">MISSIONI</div>` +
+    (quit ? "" : runDone.map((m) => `<div class="mi ok">✔ ${missionText(m)}<b>+${fish(m.reward)}</b></div>`).join("")) +
+    nextMs
+      .filter((m) => !runDone.includes(m))
+      .map((m) => `<div class="mi">○ ${missionText(m)}<b>${fish(m.reward)}</b></div>`)
+      .join("") +
+    `</div>`;
   ui.res.innerHTML =
     `<h2>${quit ? "Volo interrotto" : record ? "Nuovo record!" : pick(OVER_LINES)}</h2><div class="res-day">Fine del giorno ${day}${quit ? " · metà pesci" : ""}</div>` +
     rows.map((r) => `<div class="row${r.rec ? " rec" : ""}${r.goal ? " goal" : ""}"><span>${r.goal ? "🏆 " : ""}${r.k}${r.goal ? "" : `<br><small>${r.v}${r.rec ? " · record!" : ""}</small>`}</span><b>${fish(r.pt)}</b></div>`).join("") +
-    `<div class="row tot"><span>Totale</span><b id="tot">${fish(0)}</b></div>`;
+    `<div class="row tot"><span>Totale</span><b id="tot">${fish(0)}</b></div>` +
+    nextBuyHtml() +
+    missionHtml;
   const els = Array.from(ui.res.querySelectorAll(".row"));
   els.forEach((el, i) =>
     setTimeout(() => {
@@ -897,6 +1062,7 @@ function endRun(quit: boolean) {
   $("lb-rec").textContent = `${fmtNum(save.best)} m`;
   renderBoard($("board-res"), lastBoard);
   shownAt = performance.now();
+  syncResultButtons();
   music("shop");
   if (winNow) {
     showWin(day);
@@ -912,12 +1078,65 @@ function endRun(quit: boolean) {
   }
 }
 let lastBoard: Board | null = null;
-const OVER_LINES = ["Atterrato!", "Che planata!", "Quasi volavo!", "Brrr, si riprova", "Pancia ghiacciata", "Ancora un po'!", "Le pinne funzionano!"];
+
+// quanti oggetti si possono comprare adesso, e il prossimo da mettere da parte
+function buyable() {
+  let n = 0;
+  let next: { name: string; cost: number } | null = null;
+  for (const c of SHOP)
+    c.items.forEach((it, i) => {
+      if (i <= save.lv[c.key]) return;
+      if (it.cost <= save.money) n++;
+      else if (!next || it.cost < next.cost) next = { name: it.name, cost: it.cost };
+    });
+  return { n, next: next as { name: string; cost: number } | null };
+}
+function nextBuyHtml() {
+  const b = buyable();
+  if (b.n) return `<div class="nb can">🛒 Puoi comprare <b>${b.n} ${b.n === 1 ? "oggetto" : "oggetti"}</b>!</div>`;
+  if (!b.next) return "";
+  const pct = Math.min(100, (save.money / b.next.cost) * 100);
+  return `<div class="nb"><span>Prossimo: <b>${b.next.name}</b> · mancano ${fish(b.next.cost - save.money)}</span><i><u style="width:${pct.toFixed(0)}%"></u></i></div>`;
+}
+function syncResultButtons() {
+  const can = buyable().n > 0;
+  const shop = $("to-shop");
+  const again = $("fly-again");
+  shop.className = can ? "big" : "";
+  again.className = can ? "" : "big red";
+  shop.textContent = can ? "AL NEGOZIO" : "Negozio";
+  again.textContent = can ? "Vola subito (R)" : "VOLA ANCORA";
+  // il pulsante principale a destra
+  shop.parentElement!.append(can ? again : shop, can ? shop : again);
+}
+function resultsPrimary() {
+  if (buyable().n > 0) toShop();
+  else flyAgain();
+}
+function flyAgain() {
+  if (state !== "results" || performance.now() - shownAt < 400) return;
+  quietFlight();
+  ramp = buildRamp(save.lv.rampa);
+  sfx.go();
+  prepRun();
+  show("ready");
+  music("fly");
+}
+$("fly-again").addEventListener("click", () => {
+  initAudio();
+  flyAgain();
+});
+// se lo riporti alla colonia, lui riparte
+const OVER_LINES = ["Ma perché?", "Lo riportano alla colonia. Riparte.", "Le montagne sono ancora lì", "Non si torna indietro", "Un altro passo. Anzi, volo.", "La colonia non capisce", "Domani si riparte"];
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 // vittoria: un pannello sopra la stessa neve, niente scene nuove
 function showWin(day: number) {
-  $("win-text").textContent = `Al giorno ${day} Pino ha superato i ${fmtNum(GOAL)} metri. Il pinguino che non sapeva volare adesso vola davvero.`;
+  $("win-text").textContent = `Al giorno ${day} Pino è arrivato alle montagne. La colonia non ha mai capito perché. Lui non l'ha mai spiegato.`;
+  const wa = $("win-art") as HTMLImageElement;
+  const src = ART.storia?.find((u) => u?.includes("story-win"));
+  wa.hidden = !src;
+  if (src) wa.src = src;
   const min = Math.max(1, Math.round(save.playTime / 60));
   $("win-stats").textContent = `${day} giorni · circa ${min} minuti · record ${fmtNum(save.best)} m · ${fmtNum(save.bestAlt)} m di quota · ${fmtNum(save.bestKmh)} km/h`;
   show("win");
@@ -1004,14 +1223,19 @@ function draw() {
   const view: View = { g, W, H, k: cam.k, cx: cam.x + (Math.random() - 0.5) * (sh / cam.k), cy: cam.y + (Math.random() - 0.5) * (sh / cam.k), t: clock };
   drawSky(view, state === "fly" ? f.y - ground(f.x) : 0);
   drawFar(view);
+  drawGoalMountains(view);
   drawHills(view);
   drawGround(view);
   drawSpires(view, spires);
   drawGags(view);
   drawMarkers(view, save.best);
   drawRecordFlag(view, save.best);
+  if (state === "fly" || state === "ready") drawPickups(view);
   if (state !== "title") {
+    drawColony(view);
     drawRamp(view, ramp, save.lv.rampa);
+    if (state === "ready" || (state === "fly" && f.phase === "ramp")) drawJumpZone(view);
+    if (state === "fly") drawGhost(view);
     drawParts(view);
     drawPlayer(view);
   } else {
@@ -1067,6 +1291,190 @@ function drawPlayer(v: View) {
     }
   }
   if (f.phase === "air" && f.stall && Math.floor(clock * 4) % 2 === 0) label(g, "STALLO!", sx(v, x), sy(v, y) - s * 2, 16, "#ff8a7a");
+}
+
+// le montagne del traguardo: all'orizzonte, piccole all'inizio, enormi quando ci si arriva vicino
+function drawGoalMountains(v: View) {
+  const m = SPR.montagne?.[0];
+  if (!m || state === "title") return;
+  const d = Math.max(0, GOAL - v.cx) / GOAL; // 1 al via, 0 al traguardo
+  const near = 1 - Math.min(1, d);
+  const w = v.W * (0.28 + near * near * 1.1);
+  const h = (w * m.h) / m.w;
+  const cx = v.W * (0.55 + d * 0.5);
+  const base = Math.min(v.H + h * 0.4, sy(v, 0) + h * 0.06);
+  g.globalAlpha = 0.55 + near * 0.45;
+  g.drawImage(m.img, cx - w / 2, base - h, w, h);
+  g.globalAlpha = 1;
+}
+
+// la colonia sul ciglio, girata verso il mare (a sinistra): lo guarda andare via
+function drawColony(v: View) {
+  const p = SPR.pino?.[2];
+  if (!p) return;
+  const s = Math.min(befScale() * 0.75, 1.3 * v.k);
+  const h = s * 1.2;
+  const w = (h * p.w) / p.h;
+  for (let i = 0; i < 7; i++) {
+    const x = ramp.topX - 3 - i * 1.7 - (i % 2) * 0.6;
+    const X = sx(v, x);
+    const Y = sy(v, ramp.topY) + (i % 2) * s * 0.12;
+    g.save();
+    g.translate(X, Y);
+    g.scale(-1, 1); // guardano a sinistra, verso il mare
+    g.drawImage(p.img, -w / 2, -h + Math.abs(Math.sin(clock * 3 + i)) * -s * 0.05, w, h);
+    g.restore();
+  }
+}
+
+// pesci, pesci d'oro, anelli del vento: disegnati in pixel, grandi almeno quanto serve a vederli
+function drawPickups(v: View) {
+  const s = befScale();
+  const x0 = v.cx - v.W / 2 / v.k - 20;
+  const x1 = v.cx + v.W / 2 / v.k + 20;
+  let lo = 0;
+  let hi = picks.length;
+  while (lo < hi) {
+    const m = (lo + hi) >> 1;
+    if (picks[m].x < x0) lo = m + 1;
+    else hi = m;
+  }
+  for (let i = lo; i < picks.length && picks[i].x < x1; i++) {
+    const p = picks[i];
+    if (state === "fly" && taken.has(p.id)) continue;
+    const X = sx(v, p.x);
+    const Y = sy(v, p.y) + Math.sin(clock * 3 + p.id) * s * 0.04;
+    if (p.kind === "anello") {
+      const r = s * 0.95;
+      g.save();
+      g.translate(X, Y);
+      g.lineWidth = Math.max(3, s * 0.11);
+      g.strokeStyle = "#0d1b2a";
+      g.beginPath();
+      g.ellipse(0, 0, r * 0.42, r, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.lineWidth = Math.max(2, s * 0.07);
+      g.strokeStyle = `hsl(${190 + Math.sin(clock * 4) * 15},95%,70%)`;
+      g.stroke();
+      for (let k = 0; k < 3; k++) {
+        const a = clock * 3 + (k * Math.PI * 2) / 3;
+        star(g, Math.cos(a) * r * 0.42, Math.sin(a) * r, s * 0.07, "#ffffff");
+      }
+      g.restore();
+      continue;
+    }
+    const gold = p.kind === "oro";
+    const L = s * (gold ? 0.55 : 0.36);
+    g.save();
+    g.translate(X, Y);
+    g.rotate(Math.sin(clock * 5 + p.id) * 0.2);
+    if (gold) {
+      g.globalAlpha = 0.35 + Math.sin(clock * 6) * 0.15;
+      g.fillStyle = "#ffd166";
+      g.beginPath();
+      g.arc(0, 0, L * 1.1, 0, Math.PI * 2);
+      g.fill();
+      g.globalAlpha = 1;
+    }
+    g.lineWidth = Math.max(1.5, L * 0.12);
+    g.strokeStyle = "#0d1b2a";
+    g.fillStyle = gold ? "#ffc928" : "#8fd3f4";
+    g.beginPath();
+    g.ellipse(0, 0, L * 0.55, L * 0.3, 0, 0, Math.PI * 2);
+    g.moveTo(-L * 0.45, 0);
+    g.lineTo(-L * 0.85, -L * 0.28);
+    g.lineTo(-L * 0.85, L * 0.28);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.fillStyle = "#0d1b2a";
+    g.beginPath();
+    g.arc(L * 0.3, -L * 0.07, Math.max(1, L * 0.07), 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  }
+}
+
+// la finestra dello stacco sul dente: gialla, l'ultimo quarto (il perfetto) verde
+function drawJumpZone(v: View) {
+  const vs = state === "fly" ? Math.max(f.vs, 1) : 20;
+  const w = jumpWindow(ramp, state === "fly" ? vs : Math.sqrt(2 * 9.8 * (ramp.topY - ramp.lipY)) * 0.8);
+  const seg = (a: number, b: number, col: string, lw: number) => {
+    g.strokeStyle = col;
+    g.lineWidth = lw;
+    g.lineCap = "round";
+    g.beginPath();
+    for (let k = 0; k <= 12; k++) {
+      const q = rampAt(ramp, a + ((b - a) * k) / 12);
+      const X = sx(v, q.x);
+      const Y = sy(v, q.y) - 2;
+      if (k) g.lineTo(X, Y);
+      else g.moveTo(X, Y);
+    }
+    g.stroke();
+  };
+  const pulse = 0.65 + Math.sin(clock * 8) * 0.25;
+  const used = state === "fly" && f.jumpQ >= 0;
+  g.globalAlpha = used ? 0.25 : pulse;
+  seg(ramp.len - w, ramp.len, "#ffd166", 7);
+  seg(ramp.len - w * (1 - PERFECT), ramp.len, "#7dffb5", 9);
+  g.globalAlpha = 1;
+  g.lineCap = "butt";
+  // coaching dei primi giorni
+  if (state === "fly" && f.jumpQ < 0) {
+    const left = ramp.len - f.s;
+    const ps = sy(v, f.y) - befScale() * 1.6;
+    if (left <= w) label(g, "▲ ORA!", sx(v, f.x), ps, 30 * (1 + Math.sin(clock * 20) * 0.08), "#7dffb5");
+    else if (save.run <= 4) label(g, "▲ sul verde per lo stacco!", sx(v, f.x), ps, 18, "#f4f9fc");
+  }
+}
+
+// il fantasma del record: la scia tratteggiata del volo più lungo e un Pino trasparente che la percorre
+function drawGhost(v: View) {
+  if (!ghost || ghost.p.length < 6) return;
+  const P = ghost.p;
+  g.save();
+  g.setLineDash([4, 7]);
+  g.strokeStyle = "rgba(255,209,102,0.55)";
+  g.lineWidth = 2;
+  g.beginPath();
+  const step = Math.max(3, Math.floor(P.length / 3 / 600) * 3);
+  for (let i = 0; i < P.length; i += step) {
+    const X = sx(v, P[i]);
+    const Y = sy(v, P[i + 1]);
+    if (i) g.lineTo(X, Y);
+    else g.moveTo(X, Y);
+  }
+  g.stroke();
+  g.setLineDash([]);
+  // posizione interpolata tra due campioni: niente scatti
+  const n = P.length / 3;
+  const u = f.t / GHOST_DT;
+  if (u > n + 6) return; // a fine traiettoria il fantasma sparisce (la bandiera RECORD resta)
+  const i0 = Math.min(n - 1, Math.floor(u));
+  const i1 = Math.min(n - 1, i0 + 1);
+  const k = Math.min(1, u - i0);
+  const gx = P[i0 * 3] + (P[i1 * 3] - P[i0 * 3]) * k;
+  const gy = P[i0 * 3 + 1] + (P[i1 * 3 + 1] - P[i0 * 3 + 1]) * k;
+  const gth = P[i0 * 3 + 2] + (P[i1 * 3 + 2] - P[i0 * 3 + 2]) * k;
+  const body = SPR.pino?.[gy > 1.5 ? 1 : 0];
+  const s = befScale();
+  const fade = u > n ? Math.max(0, 1 - (u - n) / 6) : 1;
+  if (body) {
+    const w = s * (gy > 1.5 ? 1.75 : 1.4);
+    const h = (w * body.h) / body.w;
+    g.save();
+    g.globalAlpha = 0.28 * fade;
+    g.translate(sx(v, gx), sy(v, gy) - (gy > 1.5 ? 0 : h * 0.35));
+    g.rotate(-gth);
+    g.drawImage(body.img, -w / 2, -h / 2, w, h);
+    g.restore();
+  }
+  // davanti o dietro?
+  if (f.phase !== "ramp" && Math.abs(gx - f.x) > 1 && u <= n) {
+    const d = Math.round(f.x - gx);
+    if (sx(v, gx) < 0 || sx(v, gx) > W) label(g, d > 0 ? `+${fmtNum(d)} m sul fantasma` : `${fmtNum(d)} m dal fantasma`, W / 2, H - 70, 16, d > 0 ? "#7dffb5" : "#ffd166");
+  }
 }
 
 function drawTitleRider() {
@@ -1187,6 +1595,21 @@ function drawHud(v: View) {
   const alt = Math.max(0, f.y - ground(f.x));
   const tsec = flightTime(f);
   label(g, `quota ${Math.round(alt)} m · ${Math.round(v2 * 3.6)} km/h · ${tsec.toFixed(1).replace(".", ",")} s`, pad, pad + big + 22, small ? 14 : 16, "#bfe8ff", "left");
+  // pesci presi e serie
+  if (state === "fly" && haul.coins > 0) {
+    const fy = small ? pad + big + 74 : pad + big + 48;
+    label(g, `+${fmtNum(haul.coins)} 🐟`, pad, fy, small ? 18 : 22, "#ffd166", "left");
+    const live = f.t - haul.lastT <= 2.4 && haul.combo >= 2;
+    if (live) {
+      const m = comboMult(haul.combo);
+      const left = 1 - (f.t - haul.lastT) / 2.4;
+      label(g, `serie ${haul.combo}${m > 1 ? ` ×${m}` : ""}`, pad + (small ? 96 : 116), fy, small ? 15 : 18, m > 1 ? "#ffb52e" : "#f4f9fc", "left");
+      g.fillStyle = "rgba(13,27,42,0.6)";
+      g.fillRect(pad, fy + 6, 110, 5);
+      g.fillStyle = "#ffb52e";
+      g.fillRect(pad, fy + 6, 110 * left, 5);
+    }
+  }
 
   // percorso fino al traguardo finale
   const top = Math.max(GOAL, save.best);
@@ -1262,6 +1685,12 @@ function drawHud(v: View) {
     label(g, `Giorno ${save.run}`, W / 2, H * 0.3 - 44, 20, "#ffd166");
     const goal = nextTarget(save.best);
     if (goal) label(g, `Prossimo traguardo: ${fmtNum(goal)} m`, W / 2, H * 0.3 + 60, small ? 14 : 18, "#ffd166");
+    // le missioni attive
+    const ms = activeMissions(save.mdone);
+    const my = H * 0.3 + (small ? 92 : 100);
+    label(g, "MISSIONI", W / 2, my, small ? 12 : 14, "#9be7ff");
+    ms.forEach((m, i) => label(g, `○ ${missionText(m)} · ${fish(m.reward)}`, W / 2, my + (i + 1) * (small ? 19 : 22), small ? 14 : 16, "#f4f9fc"));
+    if (save.streak > 0) label(g, `stacchi perfetti di fila: ${save.streak}`, W / 2, my + 4 * (small ? 19 : 22) + 4, small ? 12 : 14, "#7dffb5");
   }
   if (banner.life > 0) {
     const t = banner.life;
@@ -1302,11 +1731,60 @@ void loadArt().then(() => {
 });
 if (location.hostname === "localhost")
   Object.assign(window, {
-    __game: () => ({ state, f, save, cam, keys: [...keys], paused }),
+    __game: () => ({ state, f, save, cam, keys: [...keys], paused, ramp, haul, ghost: !!ghost }),
     __money: (n: number) => {
       save.money += n;
       persist();
       if (state === "shop") renderShop();
     },
   });
-requestAnimationFrame(frame);
+// banco di prova degli agganci (solo localhost, ?rig): ogni combinazione di slitta, cosa per volare e razzo
+const RIG_MODE = location.hostname === "localhost" && new URLSearchParams(location.search).has("rig");
+if (RIG_MODE) {
+  void loadArt().then(() => {
+    ui.title.hidden = true;
+    const q = new URLSearchParams(location.search);
+    const which = q.get("rig") || "";
+    const cell = Number(q.get("cell") || 170);
+    const cols = 11;
+    const draw = (col: number, row: number, pose: Partial<Parameters<typeof drawSpriteRider>[1]>, txt: string) => {
+      const x = col * cell + cell / 2;
+      const y = row * cell + cell * 0.62;
+      g.fillStyle = (col + row) % 2 ? "#cfe3f0" : "#dcecf7";
+      g.fillRect(col * cell, row * cell, cell, cell);
+      g.strokeStyle = "rgba(233,79,55,0.5)";
+      g.beginPath();
+      g.moveTo(x - 6, y);
+      g.lineTo(x + 6, y);
+      g.moveTo(x, y - 6);
+      g.lineTo(x, y + 6);
+      g.stroke();
+      g.save();
+      g.translate(x, y);
+      const sc = (cell / 3) / RIDER_UNIT;
+      g.scale(sc, sc);
+      drawSpriteRider(g, { t: 0, wind: 0.5, boost: false, sled: 3, wing: 0, rocket: 0, ...pose } as Parameters<typeof drawSpriteRider>[1]);
+      g.restore();
+      label(g, txt, col * cell + 6, row * cell + 16, 12, "#0d1b2a", "left");
+    };
+    const paint = () => {
+      g.setTransform(DPR, 0, 0, DPR, 0, 0);
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, W, H);
+      const per = Math.max(1, Math.floor(W / cell));
+      const grid = (i: number, row0: number) => [i % per, row0 + Math.floor(i / per)] as const;
+      const only = (q.get("only") || "0,1,2,3,4,5,6,7,8,9,10").split(",").map(Number);
+      const sled = Number(q.get("sled") ?? 3);
+      if (which === "pair") only.forEach((w, i) => (draw(...grid(i * 2, 0), { wing: w, flying: true, rocket: 2, sled }, `volo ali ${w}`), draw(...grid(i * 2 + 1, 0), { wing: w, flying: false, rocket: 0, sled }, `seduto ali ${w}`)));
+      if (!which || which === "fly") only.forEach((w, i) => draw(...grid(i, 0), { wing: w, flying: true, rocket: 2, sled }, `volo ali ${w}`));
+      if (!which || which === "sit") only.forEach((w, i) => draw(...grid(i, which ? 0 : 1), { wing: w, flying: false, rocket: 0, sled }, `seduto ali ${w}`));
+      if (!which || which === "sled") {
+        for (let sl = 0; sl < 6; sl++) draw(...grid(sl, which ? 0 : 2), { sled: sl, wing: -1, flying: true, rocket: sl, boost: true }, `volo slitta ${sl} razzo ${sl}`);
+        for (let sl = 0; sl < 6; sl++) draw(...grid(sl + 6, which ? 0 : 2), { sled: sl, wing: -1, flying: false, rocket: sl }, `seduto slitta ${sl} razzo ${sl}`);
+      }
+      void cols;
+    };
+    paint();
+    window.addEventListener("resize", paint);
+  });
+} else requestAnimationFrame(frame);

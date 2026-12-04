@@ -19,11 +19,11 @@ export const SHOP: Category[] = [
     blurb: "Più è alto, più velocità all'uscita.",
     items: [
       { name: "Mucchietto di neve", desc: "Due passi di pancia e via.", cost: 0 },
-      { name: "Collinetta gelata", desc: "Lisciata a colpi di pinna.", cost: 40 },
-      { name: "Scivolo di ghiaccio", desc: "Lucido come uno specchio.", cost: 350 },
-      { name: "Trampolino del ghiacciaio", desc: "Si sente il vento già in cima.", cost: 1050 },
-      { name: "Parete dell'iceberg", desc: "Giù a capofitto da un iceberg intero.", cost: 3500 },
-      { name: "Cima del Monte Brrr", desc: "Più in alto ci sono solo le nuvole.", cost: 7450 },
+      { name: "Collinetta gelata", desc: "Lisciata a colpi di pinna.", cost: 65 },
+      { name: "Scivolo di ghiaccio", desc: "Lucido come uno specchio.", cost: 270 },
+      { name: "Trampolino del ghiacciaio", desc: "Si sente il vento già in cima.", cost: 1150 },
+      { name: "Parete dell'iceberg", desc: "Giù a capofitto da un iceberg intero.", cost: 4750 },
+      { name: "Cima del Monte Brrr", desc: "Più in alto ci sono solo le nuvole.", cost: 25400 },
     ],
   },
   {
@@ -32,11 +32,11 @@ export const SHOP: Category[] = [
     blurb: "Meno attrito sullo scivolo e sulla neve, meno resistenza dell'aria.",
     items: [
       { name: "Vassoio di latta", desc: "Gratta sul ghiaccio e frena nel vento.", cost: 0 },
-      { name: "Slittino di legno", desc: "Pattini incerati. Scivola meglio.", cost: 35 },
-      { name: "Bob a goccia", desc: "Muso affusolato, meno attrito d'aria.", cost: 240 },
-      { name: "Slitta da corsa", desc: "Pattini d'acciaio lucidati a specchio.", cost: 950 },
+      { name: "Slittino di legno", desc: "Pattini incerati. Scivola meglio.", cost: 50 },
+      { name: "Bob a goccia", desc: "Muso affusolato, meno attrito d'aria.", cost: 210 },
+      { name: "Slitta da corsa", desc: "Pattini d'acciaio lucidati a specchio.", cost: 700 },
       { name: "Siluro artico", desc: "Carenato come un pesce. Fende il vento.", cost: 2950 },
-      { name: "Slitta cometa", desc: "Leggera come un fiocco, veloce come un lampo.", cost: 6400 },
+      { name: "Slitta cometa", desc: "Leggera come un fiocco, veloce come un lampo.", cost: 15750 },
     ],
   },
   {
@@ -45,16 +45,16 @@ export const SHOP: Category[] = [
     blurb: "Dall'aereo di carta alle ali dell'aurora: ognuno vola a modo suo.",
     items: [
       { name: "Aereo di carta", desc: "Piegato col giornale di ieri. Plana, un pochino.", cost: 0 },
-      { name: "Sciarpa a mantello", desc: "La sciarpa della nonna, aperta al vento.", cost: 30 },
-      { name: "Ombrello della nonna", desc: "Frena la caduta: si scende piano piano.", cost: 60 },
-      { name: "Aquilone a rombi", desc: "Trovato impigliato in una boa.", cost: 150 },
-      { name: "Parapendio", desc: "Vela enorme: tiene su tantissimo, ma è lento.", cost: 420 },
-      { name: "Ali di tela cerata", desc: "Cucite con le pinne. Quasi vere.", cost: 1000 },
-      { name: "Deltaplano artico", desc: "Telaio d'alluminio, tela blu ghiaccio.", cost: 1800 },
-      { name: "Aliante di balsa", desc: "Ali lunghe e sottili: plana lontanissimo.", cost: 3000 },
-      { name: "Tuta alare", desc: "Poca ala, pochissimo attrito: si va come un falco.", cost: 3600 },
-      { name: "Ali dell'albatro", desc: "Prestate da un amico. Volano da sole.", cost: 4600 },
-      { name: "Ali dell'aurora", desc: "Brillano di verde e viola. Nessuno sa come.", cost: 6200 },
+      { name: "Sciarpa a mantello", desc: "La sciarpa della nonna, aperta al vento.", cost: 40 },
+      { name: "Ombrello della nonna", desc: "Frena la caduta: si scende piano piano.", cost: 100 },
+      { name: "Aquilone a rombi", desc: "Trovato impigliato in una boa.", cost: 170 },
+      { name: "Parapendio", desc: "Vela enorme: tiene su tantissimo, ma è lento.", cost: 340 },
+      { name: "Ali di tela cerata", desc: "Cucite con le pinne. Quasi vere.", cost: 890 },
+      { name: "Deltaplano artico", desc: "Telaio d'alluminio, tela blu ghiaccio.", cost: 1850 },
+      { name: "Aliante di balsa", desc: "Ali lunghe e sottili: plana lontanissimo.", cost: 3750 },
+      { name: "Tuta alare", desc: "Poca ala, pochissimo attrito: si va come un falco.", cost: 6050 },
+      { name: "Ali dell'albatro", desc: "Prestate da un amico. Volano da sole.", cost: 7700 },
+      { name: "Ali dell'aurora", desc: "Brillano di verde e viola. Nessuno sa come.", cost: 12400 },
     ],
   },
   {
@@ -63,11 +63,11 @@ export const SHOP: Category[] = [
     blurb: "Spinta dove punta il becco. Spazio per accenderli.",
     items: [
       { name: "Niente razzi", desc: "Si vola solo di planata.", cost: 0 },
-      { name: "Bottiglia frizzante", desc: "Agitata bene: una spinta gentile.", cost: 80 },
-      { name: "Razzetto di latta", desc: "Fischia, fuma, spinge.", cost: 900 },
-      { name: "Doppio razzo", desc: "Uno per lato, spinta doppia.", cost: 2900 },
-      { name: "Motore a getto", desc: "Ruggisce come una tempesta.", cost: 6700 },
-      { name: "Razzo polare", desc: "Punta in su e sali e sali.", cost: 13700 },
+      { name: "Bottiglia frizzante", desc: "Agitata bene: una spinta gentile.", cost: 130 },
+      { name: "Razzetto di latta", desc: "Fischia, fuma, spinge.", cost: 550 },
+      { name: "Doppio razzo", desc: "Uno per lato, spinta doppia.", cost: 2350 },
+      { name: "Motore a getto", desc: "Ruggisce come una tempesta.", cost: 20000 },
+      { name: "Razzo polare", desc: "Punta in su e sali e sali.", cost: 40950 },
     ],
   },
   {
@@ -76,11 +76,11 @@ export const SHOP: Category[] = [
     blurb: "Quanti secondi restano accesi i razzi.",
     items: [
       { name: "Un goccio", desc: "Un colpo di tosse del razzo.", cost: 0 },
-      { name: "Borraccia", desc: "Un po' di spinta in più.", cost: 50 },
-      { name: "Tanica", desc: "Il razzo resta acceso più a lungo.", cost: 650 },
-      { name: "Bidone", desc: "Pesante, ma dura tanto.", cost: 1650 },
-      { name: "Serbatoio", desc: "Spinta per mezzo volo.", cost: 5050 },
-      { name: "Serbatoio polare", desc: "Si spegne quando lo dici tu.", cost: 10650 },
+      { name: "Borraccia", desc: "Un po' di spinta in più.", cost: 80 },
+      { name: "Tanica", desc: "Il razzo resta acceso più a lungo.", cost: 440 },
+      { name: "Bidone", desc: "Pesante, ma dura tanto.", cost: 1450 },
+      { name: "Serbatoio", desc: "Spinta per mezzo volo.", cost: 9750 },
+      { name: "Serbatoio polare", desc: "Si spegne quando lo dici tu.", cost: 32250 },
     ],
   },
 ];
@@ -118,6 +118,8 @@ export const PAY = {
   perKmh: 0.12,
   perSecond: 0.9,
   perGag: 8, // ogni incontro nel cielo
+  perBounce: 5, // ogni rimbalzo sulla neve
+  stacco: 15, // stacco perfetto
 };
 
 // obiettivi a livelli: ognuno paga un premio una volta sola
@@ -142,3 +144,55 @@ export const nextTarget = (best: number) => TARGETS.find((t) => t > best);
 export function fish(pt: number): string {
   return `${String(Math.round(pt)).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} 🐟`;
 }
+
+// ---------- missioni ----------
+// Tre attive alla volta, in un ordine fisso che alterna i tipi e sale di livello: finita una, entra la prossima.
+// Si contano dentro un volo solo (tranne "stacchi", che chiede stacchi perfetti di fila tra un volo e l'altro).
+export type MissionKind = "pesci" | "serie" | "stacco" | "anelli" | "rimbalzi" | "oro" | "incontri" | "fila";
+export type Mission = { id: string; kind: MissionKind; n: number; reward: number };
+export type MissionStats = Record<MissionKind, number>;
+const M_TIERS: Record<MissionKind, number[]> = {
+  pesci: [3, 10, 20, 35, 55, 80, 110, 150],
+  stacco: [1],
+  serie: [5, 10, 15, 25, 40, 60],
+  anelli: [1, 2, 3, 5, 7, 10],
+  rimbalzi: [2, 3, 4, 6, 8],
+  oro: [1, 2, 3, 5, 7],
+  incontri: [1, 3, 5, 8, 12, 16],
+  fila: [2, 3, 5, 8],
+};
+const M_REWARD = [25, 60, 130, 250, 420, 650, 950, 1300];
+export const MISSIONS: Mission[] = (() => {
+  const out: Mission[] = [];
+  const kinds = Object.keys(M_TIERS) as MissionKind[];
+  for (let t = 0; t < 8; t++)
+    for (const k of kinds) {
+      const n = M_TIERS[k][t];
+      if (n === undefined) continue;
+      // "stacchi di fila" parte dal secondo giro
+      const tier = k === "fila" ? t + 1 : t;
+      out.push({ id: `${k}:${n}`, kind: k, n, reward: M_REWARD[Math.min(tier, M_REWARD.length - 1)] });
+    }
+  return out;
+})();
+export function missionText(m: Mission): string {
+  switch (m.kind) {
+    case "pesci":
+      return `Prendi ${m.n} pesci in un volo`;
+    case "serie":
+      return `Fai una serie di ${m.n} pesci`;
+    case "stacco":
+      return "Fai uno stacco perfetto";
+    case "anelli":
+      return m.n === 1 ? "Passa in un anello del vento" : `Passa in ${m.n} anelli del vento`;
+    case "rimbalzi":
+      return `Rimbalza ${m.n} volte sulla neve`;
+    case "oro":
+      return m.n === 1 ? "Prendi un pesce d'oro" : `Prendi ${m.n} pesci d'oro`;
+    case "incontri":
+      return m.n === 1 ? "Incontra qualcuno nel cielo" : `Incontra ${m.n} cose nel cielo`;
+    case "fila":
+      return `${m.n} stacchi perfetti di fila`;
+  }
+}
+export const activeMissions = (done: string[]) => MISSIONS.filter((m) => !done.includes(m.id)).slice(0, 3);

@@ -1,6 +1,6 @@
-// Effetti e musica generati con Web Audio: nessun file audio esterno.
-// Musica: una marcetta originale in Re maggiore, "Pinne al vento" (glockenspiel, basso saltellante,
-// spazzole), e in officina e nel titolo la stessa melodia lenta su un carillon di ghiaccio.
+// Effetti e marcetta del volo generati con Web Audio. Nel titolo, nella storia e nel negozio suona l'organo del meme
+// (L'Amour Toujours in versione organo, audio/organo.mp3): il pinguino che se ne va verso le montagne.
+// Marcetta originale in Re maggiore, "Pinne al vento" (glockenspiel, basso saltellante, spazzole).
 
 let ctx: AudioContext | null = null;
 let master: GainNode;
@@ -67,6 +67,7 @@ export function toggleMute() {
     /* niente */
   }
   if (ctx) master.gain.setTargetAtTime(muted ? 0 : VOL, ctx.currentTime, 0.02);
+  syncOrgan();
   return muted;
 }
 export const isMuted = () => muted;
@@ -280,12 +281,44 @@ function schedule() {
   }
 }
 
+// ---------- l'organo del meme ----------
+let organ: HTMLAudioElement | null = null;
+let organFade = 0;
+const ORGAN_VOL = 0.55;
+function syncOrgan() {
+  const want = !!ctx && !muted && (mode === "title" || mode === "shop");
+  if (want && !organ) {
+    organ = new Audio("audio/organo.mp3");
+    organ.loop = true;
+    organ.volume = 0;
+  }
+  if (!organ) return;
+  clearInterval(organFade);
+  if (want) {
+    void organ.play().catch(() => {});
+    organFade = window.setInterval(() => {
+      organ!.volume = Math.min(ORGAN_VOL, organ!.volume + 0.05);
+      if (organ!.volume >= ORGAN_VOL) clearInterval(organFade);
+    }, 40);
+  } else {
+    organFade = window.setInterval(() => {
+      organ!.volume = Math.max(0, organ!.volume - 0.08);
+      if (organ!.volume <= 0) {
+        clearInterval(organFade);
+        organ!.pause();
+      }
+    }, 30);
+  }
+}
+
 export function music(m: Mode) {
   if (m === mode) return;
   const was = mode;
   mode = m;
+  syncOrgan();
   if (!ctx) return;
-  if (m === "off") {
+  // con l'organo la musica sintetizzata tace: suona solo la marcetta del volo
+  if (m === "off" || m === "title" || m === "shop") {
     clearInterval(timer);
     timer = 0;
     return;
@@ -298,7 +331,8 @@ export function music(m: Mode) {
 }
 
 function startMusic() {
-  if (mode !== "off" && !timer && ctx) {
+  syncOrgan();
+  if (mode === "fly" && !timer && ctx) {
     nextT = ctx.currentTime + 0.1;
     timer = window.setInterval(schedule, 70);
   }

@@ -84,9 +84,19 @@ export type Flyer = {
   lastImpact: number; // velocità normale all'ultimo impatto (per gli effetti)
   impactKind: "" | "bounce" | "slide" | "crash";
   aoa: number;
+  jumpQ: number; // qualità dello stacco sul dente: -1 = non ancora provato, 0 = sbagliato (troppo presto), fino a 1
+  skips: number; // rimbalzi di fila sulla neve (come un sasso sull'acqua), si azzera col tonfo
 };
 
-export type Input = { pitch: number; boost: boolean };
+// jump: ▲ premuto in questo passo (fronte), usato sullo scivolo per lo stacco
+export type Input = { pitch: number; boost: boolean; jump?: boolean };
+
+// la finestra dello stacco: gli ultimi metri dello scivolo, pari a ~0,6 s reali alla velocità di adesso
+// (il perfetto è l'ultimo quarto: ~0,15 s, come un tempo di batteria)
+export const JUMP_REAL_S = 0.6;
+export const jumpWindow = (r: Ramp, vs: number) => Math.min(r.len * 0.5, Math.max(4, vs * TIME_SCALE * JUMP_REAL_S));
+export const STACCO_BONUS = 0.2; // velocità in più all'uscita con lo stacco perfetto
+export const PERFECT = 0.75;
 
 export function newFlyer(lv: Levels, ramp: Ramp): Flyer {
   const p = rampAt(ramp, 0);
@@ -112,6 +122,8 @@ export function newFlyer(lv: Levels, ramp: Ramp): Flyer {
     lastImpact: 0,
     impactKind: "",
     aoa: 0,
+    jumpQ: -1,
+    skips: 0,
   };
 }
 
@@ -182,6 +194,12 @@ export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number) {
   if (f.boosting) f.fuel = Math.max(0, f.fuel - dt / TIME_SCALE);
 
   if (f.phase === "ramp") {
+    // stacco: un solo tentativo. Nella finestra vale di più quanto più è vicino al dente; prima è sprecato.
+    if (inp.jump && f.jumpQ < 0) {
+      const left = ramp.len - f.s;
+      const w = jumpWindow(ramp, f.vs);
+      f.jumpQ = left > w ? 0 : Math.max(0.05, 1 - left / w);
+    }
     const p = rampAt(ramp, f.s);
     const acc =
       -G * Math.sin(p.ang) -
@@ -197,8 +215,13 @@ export function step(f: Flyer, lv: Levels, ramp: Ramp, inp: Input, dt: number) {
     if (f.s >= ramp.len) {
       f.phase = "air";
       f.launchT = f.t;
-      f.vx = Math.cos(q.ang) * f.vs;
-      f.vy = Math.sin(q.ang) * f.vs;
+      const q01 = Math.max(0, f.jumpQ);
+      const perfect = q01 >= PERFECT;
+      f.vs *= 1 + STACCO_BONUS * (perfect ? 1 : q01 * 0.6);
+      // lo stacco butta anche un po' in su
+      const ang = q.ang + (perfect ? 0.08 : q01 * 0.04);
+      f.vx = Math.cos(ang) * f.vs;
+      f.vy = Math.sin(ang) * f.vs;
     }
     f.maxV = Math.max(f.maxV, f.vs);
     return;
@@ -277,12 +300,14 @@ function touchdown(f: Flyer, gy: number) {
     vn = -vn * 0.15;
     f.impactKind = "crash";
     f.th = 0.2;
+    f.skips = 0;
   } else if (-vn > 6) {
     // rimbalzo: più si arriva radenti, meno si perde
     const keep = 0.92 - Math.min(0.5, steep * 0.55) - Math.abs(nose - 0.05) * 0.2;
     vt *= Math.max(0.35, keep);
     vn = -vn * 0.32;
     f.impactKind = "bounce";
+    f.skips++;
   } else {
     vn = 0;
     vt *= 0.97;

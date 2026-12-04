@@ -197,6 +197,15 @@
       .route-txt { display: flex; justify-content: space-between; font-size: 12px; color: #3d5670; gap: 8px; }
       .store { width: min(900px, 100%); display: grid; grid-template-columns: 170px 1fr; gap: 10px; align-items: start; }
       .tabs { display: grid; gap: 6px; }
+      /* scorrendo, intestazione coi pesci, schede e VOLA! restano a schermo */
+      #shop { --head: 64px; }
+      .shop-head { position: sticky; top: calc(-1 * max(14px, env(safe-area-inset-top))); z-index: 4; padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: 8px; margin-top: calc(-1 * max(14px, env(safe-area-inset-top))); background: linear-gradient(rgba(16, 48, 84, 0.97) 75%, rgba(16, 48, 84, 0)); }
+      .tabs { position: sticky; top: var(--head); z-index: 3; }
+      .shop-go { position: sticky; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 4; }
+      @media (max-width: 640px) {
+        #shop { --head: 92px; }
+        .tabs { background: rgba(16, 48, 84, 0.97); padding: 4px; margin: -4px; border-radius: 14px; }
+      }
       .tabs button { display: grid; grid-template-columns: auto 34px 1fr; align-items: center; gap: 8px; text-align: left; padding: 6px 10px; font-size: 15px; position: relative; }
       .tabs button .tk { font-size: 11px; opacity: 0.5; }
       .tabs button img, .tabs button svg { width: 34px; height: 34px; object-fit: contain; }
@@ -274,6 +283,18 @@
       .res .row.goal { color: #179f93; font-size: 14px; }
       .res .tot { border-top: 2px dashed #9fb8cc; margin-top: 6px; padding-top: 6px; font-size: 22px; }
       .res-board { width: min(380px, 94vw); padding: 10px 16px 10px; }
+      .res-btns { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+      .nb { margin-top: 8px; font-size: 14px; text-align: left; display: grid; gap: 4px; }
+      .nb.can { display: block; color: #c2541a; font-size: 16px; text-align: center; animation: nbPulse 0.9s ease-in-out infinite alternate; }
+      @keyframes nbPulse { to { transform: scale(1.05); } }
+      .nb i { display: block; height: 10px; border: 2px solid var(--ink); border-radius: 6px; background: var(--ice); overflow: hidden; }
+      .nb u { display: block; height: 100%; background: var(--gold); }
+      .mis { margin-top: 10px; border-top: 2px dashed #9fb8cc; padding-top: 6px; text-align: left; font-size: 13px; display: grid; gap: 2px; }
+      .mis-h { font-size: 12px; letter-spacing: 0.08em; color: var(--muted); }
+      .mi { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+      .mi.ok { color: #179f93; }
+      .mi b { font-weight: 700; }
+      .goal-col.mis-col { grid-column: 1 / -1; }
       @media (max-width: 640px), (max-height: 860px) {
         #results { justify-content: flex-start; gap: 8px; padding-top: max(62px, env(safe-area-inset-top)); }
         .res h2 { font-size: 26px; }
@@ -285,7 +306,7 @@
       }
       @media (min-width: 821px) and (max-height: 860px) {
         #results { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; align-items: start; gap: 12px 14px; }
-        #results > button { grid-column: 1 / -1; justify-self: center; }
+        #results > .res-btns { grid-column: 1 / -1; justify-self: center; }
       }
 
       /* vittoria */
@@ -315,6 +336,10 @@
         border: 3px solid var(--ink);
         padding-bottom: 4%;
       }
+      #story-art.scene { padding: 0; overflow: hidden; }
+      #story-art.scene img { height: 100%; width: 100%; max-width: none; object-fit: cover; filter: none; }
+      #story-text b { font-family: "Lilita One", "Fredoka", sans-serif; font-weight: 400; font-size: 1.5em; }
+      #win-art { width: 100%; border-radius: 12px; border: 3px solid var(--ink); margin-bottom: 8px; display: block; }
       #story-art img { display: block; height: 88%; width: auto; max-width: 90%; object-fit: contain; filter: drop-shadow(0 4px 0 rgba(13, 27, 42, 0.3)); animation: storyIn 0.35s ease-out; }
       @keyframes storyIn { from { transform: translateY(10px) scale(0.94); opacity: 0; } }
       #story-text { margin: 0; font-size: clamp(16px, 2.6vmin, 20px); line-height: 1.3; text-wrap: balance; max-width: 36ch; }
@@ -355,7 +380,7 @@
 
     <div id="title" class="screen">
       <h1 class="logo"><span class="a">Pinguino</span><span class="b">Volante</span></h1>
-      <p class="tag">Pino non sa volare. Ancora.</p>
+      <p class="tag">Ha lasciato la colonia. Va verso le montagne. <b>Ma perché?</b></p>
       <div id="title-board" class="panel">
         <div class="board-head">CLASSIFICA · DISTANZA</div>
         <div id="board-title"></div>
@@ -373,13 +398,15 @@
         <div id="howto" class="panel" hidden>
           <h3>Come si gioca</h3>
           <ul>
-            <li>Ogni giorno un lancio: giù dallo scivolo e via, sopra la banchisa.</li>
+            <li>Pino ha lasciato la colonia: vuole arrivare alle montagne, a 6.000 m. Ogni giorno un lancio.</li>
+            <li><b>▲</b> sul tratto verde in fondo allo scivolo: <b>stacco perfetto</b>, si parte più veloci.</li>
+            <li>Prendi i pesci in volo: in fila fanno una <b>serie</b> (×2, ×3…). Gli anelli del vento spingono.</li>
             <li><b>◀ ▶</b> o <b>▲ ▼</b> ruotano Pino: resta inclinato dove lo lasci.</li>
             <li>Picchia per prendere velocità, poi tira su per salire. Troppo su = stallo.</li>
             <li><b>Spazio</b>: razzi, spingono dove punta il becco.</li>
             <li>Atterra radente per scivolare lontano. Di becco è un tonfo.</li>
-            <li>Paga in pesci: distanza, quota, velocità, durata, più gli obiettivi.</li>
-            <li>Nel negozio scegli scivolo, slitta, aliante, razzi, carburante. Traguardo: 6.000 m.</li>
+            <li>Paga in pesci: distanza, quota, velocità, durata, pesci presi, rimbalzi e tre missioni alla volta.</li>
+            <li>Il fantasma tratteggiato è il tuo record: battilo.</li>
           </ul>
         </div>
         <p class="hint" id="title-hint">Frecce per ruotare Pino · Spazio per i razzi</p>
@@ -406,7 +433,7 @@
       </div>
       <div class="panel route">
         <div class="route-txt"><span id="route-best">Record: 0 m</span><span id="route-next">Prossima tappa</span></div>
-        <div class="route-bar" id="route-bar"><div class="route-fill" id="route-fill"></div><span class="route-goal">🏁</span></div>
+        <div class="route-bar" id="route-bar"><div class="route-fill" id="route-fill"></div><span class="route-goal">🏔️</span></div>
       </div>
       <div class="store">
         <div class="tabs" id="tabs" role="tablist"></div>
@@ -428,16 +455,17 @@
         <div class="board-head">CLASSIFICA · DISTANZA</div>
         <div id="board-res"></div>
       </div>
-      <button id="to-shop" class="big" type="button">AL NEGOZIO</button>
+      <div class="res-btns"><button id="fly-again" type="button">VOLA ANCORA</button><button id="to-shop" class="big" type="button">AL NEGOZIO</button></div>
     </div>
 
     <div id="win" class="screen" hidden>
       <div class="panel">
-        <h2>Pino vola!</h2>
+        <img id="win-art" alt="" hidden />
+        <h2>Le montagne!</h2>
         <p id="win-text"></p>
         <p id="win-stats" class="small"></p>
       </div>
-      <button id="win-go" class="big" type="button">CONTINUA A VOLARE</button>
+      <button id="win-go" class="big" type="button">E ADESSO? PIÙ LONTANO</button>
     </div>
 
     <div id="pause" class="screen" hidden>

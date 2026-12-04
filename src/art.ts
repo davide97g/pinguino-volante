@@ -1,6 +1,6 @@
 // Sprite generati (Codex image gen, ritagliati da tools/cut-art.py): art/manifest.json elenca i file per gruppo.
 // Se mancano il gioco usa i disegni vettoriali di rider.ts e le icone SVG.
-export type ArtKey = "pino" | "rampa" | "slitta" | "ali" | "razzi" | "carburante" | "cielo" | "nuvole";
+export type ArtKey = "pino" | "rampa" | "slitta" | "ali" | "razzi" | "carburante" | "cielo" | "nuvole" | "montagne" | "storia" | "sciarpa";
 export type Sprite = { img: HTMLImageElement; w: number; h: number };
 
 export const ART: Partial<Record<ArtKey, (string | null)[]>> = {};

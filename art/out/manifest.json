@@ -13,17 +13,17 @@
   "slitta-5.png"
  ],
  "ali": [
-  "volo-0.png",
-  "ali-1.png",
+  "ali3-0.png",
+  "ali3-1.png",
   "volo-1.png",
-  "ali-2.png",
-  "volo-2.png",
-  "ali-3.png",
-  "ali-4.png",
-  "volo-3.png",
+  "ali3-2.png",
+  "ali3-3.png",
+  "ali3-4.png",
+  "ali3-5.png",
+  "ali3-6.png",
   "volo-4.png",
-  "ali-5.png",
-  "volo-5.png"
+  "ali3-7.png",
+  "ali3-8.png"
  ],
  "razzi": [
   null,
@@ -65,5 +65,18 @@
   "nuvole-1.png",
   "nuvole-2.png",
   "nuvole-3.png"
+ ],
+ "montagne": [
+  "montagne-0.png"
+ ],
+ "sciarpa": [
+  "sciarpa-0.png"
+ ],
+ "storia": [
+  "story-1.jpg",
+  "story-2.jpg",
+  "story-3.jpg",
+  "story-4.jpg",
+  "story-win.jpg"
  ]
 }

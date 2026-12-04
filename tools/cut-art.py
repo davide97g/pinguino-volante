@@ -9,10 +9,11 @@ ROOT = Path(__file__).resolve().parent.parent / "art"
 RAW, OUT = ROOT / "raw", ROOT / "out"
 OUT.mkdir(exist_ok=True)
 # foglio -> (chiave nel gioco, primo indice): le ali e i razzi partono da 1 (lo 0 è "niente")
-SHEETS = {"penguin": ("pino", 0), "sleds": ("slitta", 0), "wings": ("ali", 1), "rockets": ("razzi", 1), "fuel": ("carburante", 0), "ramps": ("rampa", 0), "sky": ("cielo", 0), "clouds": ("nuvole", 0), "wings2": ("volo", 0)}
+SHEETS = {"penguin": ("pino", 0), "sleds": ("slitta", 0), "wings": ("ali", 1), "rockets": ("razzi", 1), "fuel": ("carburante", 0), "ramps": ("rampa", 0), "sky": ("cielo", 0), "clouds": ("nuvole", 0), "wings2": ("volo", 0), "mountains": ("montagne", 0), "wings3": ("ali3", 0), "scarf-neck": ("sciarpa", 0)}
 # quanti oggetti per riga in ogni foglio
-LAYOUT = {"penguin": [3], "sleds": [3, 3], "wings": [3, 2], "rockets": [3, 2], "fuel": [3, 3], "ramps": [3, 3], "sky": [3, 3, 3], "clouds": [2, 2], "wings2": [3, 3]}
-MAXW = 420  # lato massimo dello sprite esportato
+LAYOUT = {"penguin": [3], "sleds": [3, 3], "wings": [3, 2], "rockets": [3, 2], "fuel": [3, 3], "ramps": [3, 3], "sky": [3, 3, 3], "clouds": [2, 2], "wings2": [3, 3], "mountains": [1], "wings3": [5, 4], "scarf-neck": [1]}
+MAXW = 420
+MAXW_KEY = {"montagne": 1600}  # lato massimo dello sprite esportato
 
 def key(a):
     rgb = a[..., :3].astype(np.float32)
@@ -76,7 +77,7 @@ for sheet, (k, first) in SHEETS.items():
     for i, (y0, y1, x0, x1) in enumerate(items):
         p = 6
         crop = Image.fromarray(a[max(0, y0 - p):y1 + p, max(0, x0 - p):x1 + p])
-        s = min(1, MAXW / max(crop.size))
+        s = min(1, MAXW_KEY.get(k, MAXW) / max(crop.size))
         if s < 1:
             crop = crop.resize((round(crop.width * s), round(crop.height * s)), Image.LANCZOS)
         name = f"{k}-{first + i}.png"
@@ -89,4 +90,21 @@ if "ali" in manifest and "volo" in manifest:
     a, v = manifest["ali"], manifest.pop("volo")
     # aereo di carta, sciarpa, ombrello, aquilone, parapendio, tela cerata, deltaplano, balsa, tuta alare, albatro, aurora
     manifest["ali"] = [v[0], a[1], v[1], a[2], v[2], a[3], a[4], v[3], v[4], a[5], v[5]]
+# v12: cose per volare senza cinghie, rifatte sul pinguino di Adelia (wings3.png); ombrello e tuta alare restano
+if "ali" in manifest and "ali3" in manifest:
+    a, n = manifest["ali"], manifest.pop("ali3")
+    # aereo, coda della sciarpa, ombrello, aquilone, parapendio, tela cerata, deltaplano, balsa, tuta alare, albatro, aurora
+    manifest["ali"] = [n[0], n[1], a[2], n[2], n[3], n[4], n[5], n[6], a[8], n[7], n[8]]
+# vignette della storia (illustrazioni intere, niente magenta): jpg larghi 960
+story = []
+for n in ["story-1", "story-2", "story-3", "story-4", "story-win"]:
+    f = RAW / f"{n}.png"
+    if not f.exists():
+        print("manca", f); continue
+    im = Image.open(f).convert("RGB")
+    im = im.resize((960, round(im.height * 960 / im.width)), Image.LANCZOS)
+    im.save(OUT / f"{n}.jpg", quality=84, optimize=True)
+    story.append(f"{n}.jpg")
+if story:
+    manifest["storia"] = story
 json.dump(manifest, open(OUT / "manifest.json", "w"), indent=1)

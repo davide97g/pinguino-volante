@@ -1,12 +1,19 @@
 # Pinguino Volante
 
-Gioco della serie "Videogiochi della mia infanzia". Lancia-e-potenzia nello stile dei giochi di lancio Flash:
-Pino, un pinguino col berretto a righe e gli occhialoni, vuole volare. Ogni giorno un lancio: giù dallo scivolo in
-cima al dirupo, poi sopra la banchisa piatta. Le frecce ruotano Pino e lui resta inclinato dove lo lasci: picchiare
-dà velocità, tirare su la trasforma in quota, oltre ~17° d'incidenza stalla. Spazio accende i razzi, che spingono
-dove punta il becco. Toccata la neve rimbalza e scivola (radente va più lontano, di becco è un tonfo); sulla neve la slitta frena forte e si ferma in un paio di secondi. L'aria si fa rada salendo: lassù si va
-fortissimo. Il cielo è pieno di gag per fasce di quota (`src/sky.ts`): gabbiani, albatri, nuvole, biplano con lo
-striscione, mongolfiera, jet, pallone sonda, UFO, satellite. Traguardo: 6.000 m.
+Gioco della serie "Videogiochi della mia infanzia". Lancia-e-potenzia nello stile dei giochi di lancio Flash, con il
+meme di gennaio 2026 del pinguino che lascia la colonia e va da solo verso le montagne ("Ma perché?"): Pino è quel
+pinguino di Adelia, la storia iniziale (4 vignette) racconta la fuga e il traguardo sono le montagne a 6.000 m, che
+crescono all'orizzonte. Nel titolo, nella storia e nel negozio suona l'organo di "L'Amour Toujours" (la musica del meme,
+`audio/organo.mp3`); in volo la marcetta generata nel codice. La colonia guarda Pino partire dal ciglio.
+
+Ogni giorno un lancio: giù dallo scivolo in cima al dirupo, poi sopra la banchisa piatta. ▲ sul tratto verde in fondo
+allo scivolo è lo stacco (perfetto nell'ultimo quarto: +20% di velocità e rallentatore). Le frecce ruotano Pino e lui
+resta inclinato dove lo lasci: picchiare dà velocità, tirare su la trasforma in quota, oltre ~17° d'incidenza stalla.
+Spazio accende i razzi, che spingono dove punta il becco. In aria: archi di pesci (presi in fila fanno una serie ×2,
+×3…), pesci d'oro fuori traiettoria, anelli del vento che spingono (`src/pickups.ts`, deterministici, usati anche dal
+bot). Toccata la neve rimbalza (i rimbalzi pagano) e scivola; di becco è un tonfo. Il fantasma tratteggiato è il volo
+record (localStorage `pinguino-volante-ghost`). Tre missioni attive alla volta (`MISSIONS` in `src/config.ts`).
+L'aria si fa rada salendo. Il cielo è pieno di gag per fasce di quota (`src/sky.ts`).
 
 Per volare (11 oggetti, `WING_*` in `src/config.ts`): si parte con l'aereo di carta, poi sciarpa a mantello, ombrello
 della nonna e parapendio (frenano la discesa, `WING_CHUTE`), aquilone, ali di tela cerata, deltaplano, aliante di
@@ -30,7 +37,7 @@ condivisa (`src/scores.ts`, GAME = pinguino-volante).
 bun run build   # dist/
 bun run dev     # build + http://localhost:5195
 bun run check   # typecheck
-bun run tune    # pilota automatico: quanti giorni servono per il traguardo finale
+bun run tune    # pilota automatico: quanti giorni servono per il traguardo (SKILL=0..1 stacco, PRICES=base,ratio prova i prezzi)
 ```
 
 Comandi: ◀▶ o ▲▼ (anche WASD) ruotano Pino, Spazio razzi, M audio, P pausa. Negozio: 1-6 schede, ←→ e Invio.

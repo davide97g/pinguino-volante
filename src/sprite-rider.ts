@@ -4,24 +4,40 @@ import { SPR, type Sprite } from "./art";
 import type { Pose } from "./rider";
 
 const U = 40;
+// dove sta Pino nella slitta (punto in basso al centro del corpo), per livello della slitta
+const FLY_X = [-2, -2, -4, -4, -2, -4];
+const FLY_Y = [7, 6, 5, 5, 1, 5];
+const SIT_X = [-2, -2, -4, -4, -4, -4];
+const SIT_Y = [20, 18, 18, 18, 14, 18];
 
-// aggancio di ogni cosa per volare (indice del negozio): larghezza in metri, punto d'aggancio dello sprite (0..1),
-// dove va rispetto al sedile in volo, rotazione, quanto sbatte al vento
-type Rig = { w: number; ax: number; ay: number; x: number; y: number; rot: number; flap: number };
-const back = (w: number): Rig => ({ w, ax: 0.9, ay: 0.72, x: 6, y: -30, rot: -0.08, flap: 1 });
+// aggancio di ogni cosa per volare (indice del negozio): larghezza in metri, punto dello sprite (0..1) che va
+// sul corpo di Pino, a quale punto del corpo (schiena o centro, misurati sul contorno dello sprite), uno scarto fine
+// (unità), rotazione, quanto sbatte al vento. Gli anelli delle cinghie stanno dietro il corpo: la metà bassa sparisce
+// dietro la schiena e la cinghia sembra allacciata.
+type At = "back" | "center" | "hand" | "head" | "neck";
+// sit: scarto in più da seduto; front: disegnato davanti al corpo (tenuto in mano)
+type Rig = { w: number; ax: number; ay: number; at: At; dx: number; dy: number; rot: number; flap: number; sit?: [number, number]; front?: boolean };
+// v12: oggetti senza cinghie (art/raw/wings3.png). (ax, ay) = il nodo o la radice, misurati sullo sprite; il punto
+// scende di qualche unità dentro la schiena, così nodo e radice spariscono dietro il corpo.
+const root = (w: number, ax: number, ay: number, dy = 6, rot = -0.06, flap = 0.8): Rig => ({ w, ax, ay, at: "back", dx: 0, dy, rot, flap, sit: [2, 2 - dy] });
 const RIG: Rig[] = [
-  { w: 1.9, ax: 0.52, ay: 0.95, x: 2, y: -26, rot: -0.04, flap: 0.6 }, // aereo di carta, il cappio sulla schiena
-  back(2.38), // sciarpa
-  { w: 1.9, ax: 0.74, ay: 0.96, x: 16, y: -28, rot: -0.3, flap: 1.2 }, // ombrello tenuto in alto
-  back(2.56), // aquilone
-  { w: 3.1, ax: 0.5, ay: 0.98, x: 0, y: -28, rot: -0.06, flap: 0.5 }, // parapendio: vela sopra, cavi alla schiena
-  back(2.74), // tela cerata
-  back(2.92), // deltaplano
-  { w: 3.4, ax: 0.6, ay: 0.85, x: 4, y: -26, rot: -0.04, flap: 0.4 }, // aliante di balsa
-  { w: 3.0, ax: 0.42, ay: 0.5, x: -10, y: -14, rot: -0.1, flap: 0.6 }, // tuta alare, dietro al corpo
-  back(3.1), // albatro
-  { w: 3.3, ax: 0.92, ay: 0.8, x: 8, y: -30, rot: -0.08, flap: 1 }, // aurora
+  root(1.6, 0.86, 0.93, 8, -0.04, 0.6), // aereo di carta: i fili finiscono in un nodo
+  { w: 1.7, ax: 0.95, ay: 0.72, at: "neck", dx: -2, dy: 0, rot: -0.05, flap: 1, sit: [0, 0] }, // coda della sciarpa (il giro al collo è SPR.sciarpa)
+  { w: 1.9, ax: 0.74, ay: 0.96, at: "hand", dx: 10, dy: 2, rot: 0.55, flap: 1.2, front: true, sit: [-8, -2] }, // ombrello tenuto dalla pinna
+  root(2.4, 0.95, 0.94, 8, -0.04, 0.8), // aquilone
+  root(3.0, 0.95, 0.95, 8, -0.02, 0.4), // parapendio
+  root(2.2, 0.94, 0.9), // tela cerata
+  root(2.8, 0.96, 0.93, 8, -0.04, 0.5), // deltaplano: il fermo della barra
+  root(3.2, 0.61, 0.92, 6, -0.02, 0.4), // aliante di balsa: il fermo sotto la fusoliera
+  { w: 2.3, ax: 0.9, ay: 0.24, at: "head", dx: 0, dy: 0, rot: -0.04, flap: 0.3, sit: [-2, 4] }, // tuta alare: il cappuccio sulla testa
+  root(2.6, 0.92, 0.85), // albatro
+  root(2.6, 0.92, 0.85), // aurora
 ];
+// punti del corpo, in frazioni dello sprite (dal contorno di art/out/pino-*.png): in volo e seduto
+const BODY_PT: Record<"fly" | "sit", Record<At, [number, number]>> = {
+  fly: { back: [0.42, 0.26], center: [0.5, 0.55], hand: [0.66, 0.62], head: [0.78, 0.3], neck: [0.62, 0.55] },
+  sit: { back: [0.3, 0.33], center: [0.45, 0.55], hand: [0.86, 0.56], head: [0.62, 0.2], neck: [0.5, 0.42] },
+};
 // disegna lo sprite largo w (unità) con il punto (ax, ay) dello sprite (0..1) in (x, y)
 function put(g: CanvasRenderingContext2D, s: Sprite, x: number, y: number, w: number, ax = 0.5, ay = 0.5, rot = 0) {
   const h = (w * s.h) / s.w;
@@ -60,14 +76,26 @@ export function drawSpriteRider(g: CanvasRenderingContext2D, p: Pose) {
   const flap = Math.sin(p.t * 9) * 0.03 * (0.3 + p.wind);
 
   // cosa per volare: ognuna col suo aggancio (punto dello sprite) messo sulla spalla, o sopra la testa
-  if (wing) {
-    const r = RIG[p.wing] ?? RIG[1];
+  const sl = Math.max(0, Math.min(5, p.sled));
+  // il corpo: largo bw, punto (0,5; ay) in (bx, by)
+  const bw = U * (fly ? 1.6 : 1.3);
+  const bh = (bw * body.h) / body.w;
+  const bx = fly ? FLY_X[sl] : SIT_X[sl];
+  const by = fly ? FLY_Y[sl] : SIT_Y[sl];
+  const bay = fly ? 0.95 : 1;
+  const at = (k: At) => {
+    const [u, v] = BODY_PT[fly ? "fly" : "sit"][k];
+    return [bx + (u - 0.5) * bw, by + (v - bay) * bh] as const;
+  };
+  const r = RIG[p.wing] ?? RIG[1];
+  const drawWing = () => {
+    if (!wing) return;
     const len = U * r.w;
-    // da seduto tutto un po' più indietro e più piccolo
-    const x = fly ? r.x : r.x - 16;
-    const y = fly ? r.y : r.y - 10;
-    put(g, wing, x, y, fly ? len : len * 0.85, r.ax, r.ay, (fly ? r.rot : r.rot + 0.14) + flap * r.flap);
-  }
+    const [px, py] = at(r.at);
+    const [sx, sy] = fly ? [0, 0] : (r.sit ?? [0, 0]);
+    put(g, wing, px + r.dx + sx, py + r.dy + sy, fly ? len : len * 0.85, r.ax, r.ay, (fly ? r.rot : r.rot + 0.14) + flap * r.flap);
+  };
+  if (!r.front) drawWing();
   // razzo sotto la slitta, ugello a sinistra
   if (rocket) {
     const len = U * (1.05 + p.rocket * 0.1);
@@ -83,14 +111,18 @@ export function drawSpriteRider(g: CanvasRenderingContext2D, p: Pose) {
       g.restore();
     }
   }
-  if (fly) {
-    // in volo: sdraiato di pancia nella slitta
-    if (sled) put(g, sled, 0, 26, U * 1.9, 0.5, 1);
-    put(g, body, -2, 6, U * 1.75, 0.5, 0.95);
-  } else {
-    // seduto: Pino dentro, la slitta davanti copre il sedere
-    // seduto: Pino grande, la slitta piccola sotto; il bordo copre solo il sedere
-    put(g, body, -2, 3, U * 1.45, 0.5, 1);
-    if (sled) put(g, sled, 0, U * 0.72, U * 1.75, 0.5, 1);
+  // Pino dentro la slitta: prima il corpo, poi la slitta davanti (il bordo copre pancia e zampe).
+  // Quanto affonda dipende dalla slitta (alta, bassa, a siluro): FLY_* / SIT_* per livello, in unità (40 = 1 m).
+  put(g, body, bx, by, bw, 0.5, bay);
+  if (r.front) drawWing();
+  // la sciarpa gira intorno al collo: il pezzo davanti (in volo il collo è orizzontale: ruotato di 90°)
+  const neck = p.wing === 1 ? (SPR.sciarpa?.[0] ?? null) : null;
+  if (neck && wing) {
+    const [nx, ny] = at("neck");
+    put(g, neck, nx + (fly ? -2 : 0), ny + (fly ? 1 : -4), U * (fly ? 0.78 : 0.58), 0.5, 0.5, fly ? Math.PI / 2 - 0.15 : 0);
+  }
+  if (sled) {
+    if (fly) put(g, sled, 0, 26, U * 1.9, 0.5, 1);
+    else put(g, sled, 0, U * 0.72, U * 1.75, 0.5, 1);
   }
 }
